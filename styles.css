@@ -708,81 +708,207 @@ h1 > span {
   background: #fffafd;
 }
 
-.collage-art {
-  width: 176px;
+.ticket-art,
+.gingham-art,
+.botanical-art,
+.denim-art,
+.receipt-art {
+  width: 190px;
   height: 218px;
-  grid-template-columns: repeat(2, 74px);
-  grid-template-rows: repeat(3, 47px);
-  gap: 5px;
-  padding: 8px 9px 24px;
-  border: 8px solid var(--template-color, var(--coral));
-  background: #fff9fc !important;
-  box-shadow: 0 8px 18px rgba(119, 69, 94, 0.15);
+  grid-template-columns: repeat(2, 72px);
+  grid-template-rows: repeat(3, 43px);
+  gap: 4px;
+  padding: 30px 9px 25px;
+  box-shadow: 0 8px 18px rgba(46, 49, 58, 0.2);
+}
+
+.ticket-art {
+  border: 7px solid #8e2930;
+  border-radius: 5px;
+  background: #f5e8cb !important;
   transform: rotate(-1deg);
 }
 
-.collage-art i {
-  width: 74px;
-  height: 47px;
-  border: 3px solid var(--template-color, var(--coral));
+.ticket-art::before,
+.gingham-art::before,
+.denim-art::before,
+.receipt-art::before,
+.botanical-art::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-family: "Avenir Next", Avenir, sans-serif;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
 }
 
-.collage-art::after,
-.collage-grid-art::after {
+.ticket-art::before {
+  content: "HOMEBOOTH  ·  MOVIE TICKET";
+  background: #8e2930;
+  color: #ffefc9;
+}
+
+.ticket-art::after,
+.gingham-art::after,
+.denim-art::after,
+.receipt-art::after,
+.botanical-art::after {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  height: 18px;
+  height: 19px;
   display: grid;
   place-items: center;
-  background: var(--template-color, var(--coral));
-  color: white;
   font-family: "Avenir Next", Avenir, sans-serif;
-  font-size: 7px;
+  font-size: 6px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
 }
 
-.collage-art::after {
-  content: "HOMEBOOTH  ✿  LITTLE MOMENTS";
+.ticket-art::after {
+  content: "ADMIT ONE  ·  SAVE THIS MOMENT";
+  background: #8e2930;
+  color: #ffefc9;
 }
 
-.collage-art b {
-  top: -7px;
-  right: -7px;
+.ticket-art i,
+.gingham-art i,
+.botanical-art i,
+.denim-art i,
+.receipt-art i {
+  width: 72px;
+  height: 43px;
+  border: 3px solid #fff;
+  border-radius: 2px;
+  background: #fdfbf7;
+  box-shadow: none;
+  color: transparent;
+  font-size: 0;
+}
+
+.ticket-art i {
+  border-color: #e8d5b0;
+}
+
+.ticket-art b,
+.gingham-art b,
+.botanical-art b,
+.denim-art b,
+.receipt-art b {
+  top: 27px;
+  right: 4px;
   bottom: auto;
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
 }
 
-.collage-grid-art {
-  width: 176px;
-  height: 218px;
-  grid-template-columns: repeat(2, 74px);
-  grid-template-rows: repeat(3, 47px);
-  gap: 5px;
-  padding: 8px 9px 24px;
-  border: 8px solid var(--template-color, var(--coral));
-  border-radius: 17px;
-  background: #fff9fc !important;
-  box-shadow: 0 8px 18px rgba(119, 69, 94, 0.15);
+.gingham-art {
+  border: 7px solid #fff9f4;
+  border-radius: 10px;
+  background-color: #f8e2e8 !important;
+  background-image:
+    linear-gradient(90deg, rgba(231, 119, 157, 0.2) 50%, transparent 50%),
+    linear-gradient(rgba(231, 119, 157, 0.2) 50%, transparent 50%) !important;
+  background-size: 18px 18px !important;
   transform: rotate(1deg);
 }
 
-.collage-grid-art i {
-  width: 74px;
-  height: 47px;
-  border: 3px solid var(--template-color, var(--coral));
+.gingham-art::before {
+  content: "GOOD TIMES";
+  color: #a64f73;
 }
 
-.collage-grid-art::after {
-  content: "HOMEBOOTH  ✦  PINK STORY";
-  border-radius: 0 0 9px 9px;
+.gingham-art::after {
+  content: "MADE WITH LOVE  ✿";
+  background: #f1d2de;
+  color: #88526a;
 }
 
-.collage-grid-art b {
-  top: -7px;
-  right: -7px;
-  bottom: auto;
+.botanical-art {
+  border: 7px solid #f9f5e9;
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 8% 17%, #dfb45c 0 3px, transparent 4px),
+    radial-gradient(circle at 92% 34%, #dfb45c 0 3px, transparent 4px),
+    #e9eee0 !important;
+}
+
+.botanical-art::before {
+  content: "GARDEN NOTES";
+  background: #f9f5e9;
+  color: #526b50;
+}
+
+.botanical-art::after {
+  content: "LITTLE MOMENTS  ·  BIG LOVE";
+  background: #f9f5e9;
+  color: #526b50;
+}
+
+.denim-art {
+  border: 7px solid #12223d;
+  border-radius: 6px;
+  background-color: #1d3559 !important;
+  background-image:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(28deg, rgba(2, 12, 30, 0.12) 0 2px, transparent 2px 6px) !important;
+  transform: rotate(-1deg);
+}
+
+.denim-art::before {
+  content: "#HOMEBOOTH";
+  background: #12223d;
+  color: #f6e9c9;
+  font-size: 8px;
+}
+
+.denim-art::after {
+  content: "SMILE  ·  REPEAT  ·  KEEP";
+  background: #12223d;
+  color: #f6e9c9;
+}
+
+.denim-art i {
+  border: 3px solid #f5f1e7;
+  border-radius: 4px;
+}
+
+.receipt-art {
+  border: 6px solid #f8f8f4;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fffefa 0 50%, #244c76 50%) !important;
+}
+
+.receipt-art::before {
+  content: "PHOTO RECEIPT";
+  background: linear-gradient(90deg, #fffefa 0 50%, #244c76 50%);
+  color: #255579;
+}
+
+.receipt-art::after {
+  content: "THANK YOU FOR THE MEMORIES";
+  background: linear-gradient(90deg, #fffefa 0 50%, #244c76 50%);
+  color: #255579;
+}
+
+.receipt-art i:nth-of-type(2n) {
+  border-color: #9cb8c4;
+}
+
+.receipt-art i:nth-of-type(odd) {
+  border-color: #bdcbd0;
+}
+
+.receipt-art b {
+  background: #fffefa;
 }
 
 .single-art i {

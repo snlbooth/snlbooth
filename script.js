@@ -240,24 +240,14 @@ function getPhotoCells(layout) {
       { x: 624, y: 786, width: 512, height: 674 },
     ];
   }
-  if (layout === "collage") {
+  if (["movie-duo", "gingham-duo", "botanical-duo", "denim-duo", "receipt-duo"].includes(layout)) {
     return [
-      { x: 64, y: 70, width: 512, height: 430 },
-      { x: 624, y: 70, width: 512, height: 430 },
-      { x: 64, y: 530, width: 512, height: 430 },
-      { x: 624, y: 530, width: 512, height: 430 },
-      { x: 64, y: 990, width: 512, height: 430 },
-      { x: 624, y: 990, width: 512, height: 430 },
-    ];
-  }
-  if (layout === "collage-grid") {
-    return [
-      { x: 64, y: 70, width: 512, height: 430 },
-      { x: 624, y: 70, width: 512, height: 430 },
-      { x: 64, y: 530, width: 512, height: 430 },
-      { x: 624, y: 530, width: 512, height: 430 },
-      { x: 64, y: 990, width: 512, height: 430 },
-      { x: 624, y: 990, width: 512, height: 430 },
+      { x: 95, y: 330, width: 440, height: 365 },
+      { x: 655, y: 330, width: 440, height: 365 },
+      { x: 95, y: 770, width: 440, height: 365 },
+      { x: 655, y: 770, width: 440, height: 365 },
+      { x: 95, y: 1210, width: 440, height: 365 },
+      { x: 655, y: 1210, width: 440, height: 365 },
     ];
   }
   return [
@@ -281,6 +271,183 @@ function drawCover(context, image, x, y, width, height) {
   context.restore();
 }
 
+function drawGingham(context) {
+  context.fillStyle = "#faeaf0";
+  context.fillRect(0, 0, 1200, 1800);
+  for (let y = 0; y < 1800; y += 64) {
+    for (let x = 0; x < 1200; x += 64) {
+      if ((Math.floor(x / 64) + Math.floor(y / 64)) % 2 === 0) {
+        context.fillStyle = "rgba(224, 114, 153, 0.2)";
+        context.fillRect(x, y, 64, 64);
+      }
+    }
+  }
+}
+
+function drawDenim(context) {
+  context.fillStyle = "#18304f";
+  context.fillRect(0, 0, 1200, 1800);
+  context.save();
+  context.lineWidth = 1;
+  for (let x = -1800; x < 2400; x += 15) {
+    context.strokeStyle = "rgba(224, 236, 244, 0.10)";
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(x + 1800, 1800);
+    context.stroke();
+    context.strokeStyle = "rgba(1, 12, 30, 0.16)";
+    context.beginPath();
+    context.moveTo(x + 7, 0);
+    context.lineTo(x + 1807, 1800);
+    context.stroke();
+  }
+  context.restore();
+}
+
+function drawTemplateText(context, text, x, y, color, size = 30, align = "center") {
+  context.fillStyle = color;
+  context.font = `700 ${size}px Avenir Next, Arial, sans-serif`;
+  context.textAlign = align;
+  context.textBaseline = "middle";
+  context.fillText(text, x, y);
+  context.textAlign = "left";
+}
+
+function drawFloralSticker(context, x, y, color) {
+  context.save();
+  context.fillStyle = color;
+  for (let petal = 0; petal < 5; petal += 1) {
+    const angle = (Math.PI * 2 * petal) / 5;
+    context.beginPath();
+    context.arc(x + Math.cos(angle) * 15, y + Math.sin(angle) * 15, 10, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.fillStyle = "#e5bc54";
+  context.beginPath();
+  context.arc(x, y, 8, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+}
+
+function drawDuoTemplate(context, layout, cells, photos, frame) {
+  const leftX = 55;
+  const rightX = 625;
+  const panelY = 145;
+  const panelWidth = 520;
+  const panelHeight = 1585;
+  const cellBorder = layout === "denim-duo" ? "#f8f2e7" : "#fff";
+
+  if (layout === "movie-duo") {
+    context.fillStyle = "#dbc9a8";
+    context.fillRect(0, 0, 1200, 1800);
+    for (const x of [leftX, rightX]) {
+      context.fillStyle = "#9b3038";
+      context.fillRect(x, panelY, panelWidth, panelHeight);
+      context.fillStyle = "#f4e7ca";
+      context.fillRect(x + 20, panelY + 20, panelWidth - 40, panelHeight - 40);
+      drawTemplateText(context, "MOVIE TICKET", x + panelWidth / 2, 220, "#9b3038", 26);
+      drawTemplateText(context, "ADMIT ONE  ·  HOMEBOOTH", x + panelWidth / 2, 1680, "#9b3038", 19);
+      [300, 1580].forEach((y) => {
+        context.fillStyle = "#dbc9a8";
+        context.beginPath();
+        context.arc(x + panelWidth / 2, y, 19, 0, Math.PI * 2);
+        context.fill();
+      });
+    }
+  } else if (layout === "gingham-duo") {
+    drawGingham(context);
+    for (const x of [leftX, rightX]) {
+      context.fillStyle = "#fffaf4";
+      context.fillRect(x, panelY, panelWidth, panelHeight);
+      context.strokeStyle = "#e8a1b8";
+      context.lineWidth = 10;
+      context.strokeRect(x + 8, panelY + 8, panelWidth - 16, panelHeight - 16);
+      drawTemplateText(context, "GOOD TIMES", x + panelWidth / 2, 220, "#a95776", 28);
+      drawTemplateText(context, "MADE WITH LOVE  ✿", x + panelWidth / 2, 1680, "#a95776", 19);
+      drawFloralSticker(context, x + 28, 280, "#e997ad");
+      drawFloralSticker(context, x + panelWidth - 28, 1600, "#e997ad");
+    }
+  } else if (layout === "botanical-duo") {
+    context.fillStyle = "#dfe8d9";
+    context.fillRect(0, 0, 1200, 1800);
+    for (const x of [leftX, rightX]) {
+      context.fillStyle = "#f8f4e7";
+      context.fillRect(x, panelY, panelWidth, panelHeight);
+      context.strokeStyle = "#879c76";
+      context.lineWidth = 5;
+      context.strokeRect(x + 12, panelY + 12, panelWidth - 24, panelHeight - 24);
+      drawTemplateText(context, "GARDEN NOTES", x + panelWidth / 2, 220, "#536b50", 27);
+      drawTemplateText(context, "LITTLE MOMENTS  ·  BIG LOVE", x + panelWidth / 2, 1680, "#536b50", 17);
+      drawFloralSticker(context, x + 35, 285, "#d98470");
+      drawFloralSticker(context, x + panelWidth - 35, 1600, "#d98470");
+    }
+  } else if (layout === "denim-duo") {
+    drawDenim(context);
+    for (const x of [leftX, rightX]) {
+      context.fillStyle = "rgba(5, 18, 38, 0.38)";
+      context.fillRect(x, panelY, panelWidth, panelHeight);
+      context.strokeStyle = "rgba(245, 240, 226, 0.88)";
+      context.lineWidth = 5;
+      context.strokeRect(x + 11, panelY + 11, panelWidth - 22, panelHeight - 22);
+      drawTemplateText(context, "#HOMEBOOTH", x + panelWidth / 2, 220, "#f7edd4", 28);
+      drawTemplateText(context, "SMILE  ·  REPEAT  ·  KEEP", x + panelWidth / 2, 1680, "#f7edd4", 18);
+      drawTemplateText(context, "✦", x + 26, 285, "#f1d06a", 38);
+      drawTemplateText(context, "✿", x + panelWidth - 28, 1600, "#f1d06a", 36);
+    }
+  } else {
+    context.fillStyle = "#dce5eb";
+    context.fillRect(0, 0, 1200, 1800);
+    [leftX, rightX].forEach((x, index) => {
+      context.fillStyle = index === 0 ? "#fffefa" : "#234d76";
+      context.fillRect(x, panelY, panelWidth, panelHeight);
+      context.strokeStyle = index === 0 ? "#c9d6d8" : "#a9c1d4";
+      context.setLineDash([10, 8]);
+      context.lineWidth = 3;
+      context.strokeRect(x + 12, panelY + 12, panelWidth - 24, panelHeight - 24);
+      context.setLineDash([]);
+      drawTemplateText(
+        context,
+        "RECEIPT",
+        x + panelWidth / 2,
+        220,
+        index === 0 ? "#234d76" : "#fffefa",
+        31,
+      );
+      drawTemplateText(
+        context,
+        "THANK YOU FOR THE MEMORIES",
+        x + panelWidth / 2,
+        1680,
+        index === 0 ? "#234d76" : "#fffefa",
+        15,
+      );
+    });
+  }
+
+  for (const cell of cells) {
+    context.fillStyle = cellBorder;
+    context.fillRect(cell.x - 13, cell.y - 13, cell.width + 26, cell.height + 26);
+  }
+
+  cells.forEach((cell, index) => {
+    if (photos[index]) drawCover(context, photos[index], cell.x, cell.y, cell.width, cell.height);
+    else {
+      context.fillStyle = "#fffefa";
+      context.fillRect(cell.x, cell.y, cell.width, cell.height);
+    }
+  });
+
+  context.save();
+  context.strokeStyle = layout === "denim-duo" ? "rgba(255,255,255,.78)" : frame.color;
+  context.lineWidth = 4;
+  context.setLineDash([12, 11]);
+  context.beginPath();
+  context.moveTo(600, 165);
+  context.lineTo(600, 1720);
+  context.stroke();
+  context.restore();
+}
+
 function drawComposite(canvas, photos) {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Hasil foto belum bisa ditampilkan.");
@@ -290,10 +457,17 @@ function drawComposite(canvas, photos) {
     throw new Error("Jumlah slot template dan foto belum cocok. Pilih template lagi.");
   }
   canvas.width = 1200;
-  canvas.height = 1600;
-  context.fillStyle = frame.pale;
+  canvas.height = 1800;
+  context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
+  if (["movie-duo", "gingham-duo", "botanical-duo", "denim-duo", "receipt-duo"].includes(state.layout)) {
+    drawDuoTemplate(context, state.layout, cells, photos, frame);
+    return;
+  }
+
+  context.fillStyle = frame.pale;
+  context.fillRect(0, 0, canvas.width, canvas.height);
   cells.forEach((cell, index) => {
     const border = 12;
     context.fillStyle = frame.color;
@@ -305,21 +479,21 @@ function drawComposite(canvas, photos) {
     }
   });
 
-  const footerY = 1480;
+  const footerY = 1650;
   context.fillStyle = frame.color;
-  context.fillRect(64, footerY, 1072, 52);
+  context.fillRect(64, footerY, 1072, 62);
   for (let x = 64; x < 1136; x += 24) {
     context.beginPath();
     context.arc(x + 12, footerY, 12, Math.PI, 0, true);
     context.fill();
   }
-  context.font = "700 22px Avenir Next, Arial, sans-serif";
+  context.font = "700 24px Avenir Next, Arial, sans-serif";
   context.textBaseline = "middle";
   context.fillStyle = "#fffafd";
-  context.fillText("HOMEBOOTH  ·  MOMENTS TO KEEP", 80, footerY + 30);
+  context.fillText("HOMEBOOTH  ·  MOMENTS TO KEEP", 80, footerY + 34);
   context.textAlign = "right";
-  context.font = "700 27px Georgia, serif";
-  context.fillText(frame.mark, 1120, footerY + 30);
+  context.font = "700 29px Georgia, serif";
+  context.fillText(frame.mark, 1120, footerY + 34);
   context.textAlign = "left";
 }
 
