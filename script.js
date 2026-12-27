@@ -4,6 +4,7 @@ const state = {
   frame: "lilac",
   stream: null,
   photos: [],
+  customTemplate: null,
   busy: false,
   timer: null,
   toastTimer: null,
@@ -22,6 +23,17 @@ const flashOverlay = document.querySelector("#flash-overlay");
 const resultCanvas = document.querySelector("#photo-result");
 const resultWrap = document.querySelector("#photo-result-wrap");
 const toast = document.querySelector("#toast");
+const layoutOptions = document.querySelector(".layout-options");
+const templateCloudStatus = document.querySelector("#template-cloud-status");
+const operatorLoginForm = document.querySelector("#operator-login-form");
+const operatorLoginStatus = document.querySelector("#operator-login-status");
+const operatorDashboardStatus = document.querySelector("#operator-dashboard-status");
+const templateEditorForm = document.querySelector("#template-editor-form");
+const templateEditorStatus = document.querySelector("#template-editor-status");
+const slotEditorCanvas = document.querySelector("#slot-editor-canvas");
+const slotEditorContext = slotEditorCanvas.getContext("2d");
+const managedTemplateList = document.querySelector("#managed-template-list");
+const editorSlotCount = document.querySelector("#editor-slot-count");
 
 const frameDetails = {
   coral: { color: "#ed4b9a", pale: "#fff0f7", mark: "✳" },
@@ -29,6 +41,17 @@ const frameDetails = {
   lilac: { color: "#9e82cf", pale: "#f2e8f3", mark: "✦" },
 };
 
+const customTemplates = new Map();
+const operatorStorageKey = "homebooth.operator.session";
+let managedTemplates = [];
+let editorFrameImage = null;
+let editorFrameFile = null;
+let editorFramePath = null;
+let editorSlots = [];
+let editorSelectedSlot = -1;
+let editorPointer = null;
+let editorDraft = null;
+let editingTemplateId = null;
 const duoLayouts = new Set([
   "movie-duo",
   "gingham-duo",
@@ -41,6 +64,8 @@ const duoLayouts = new Set([
 ]);
 
 function getLayoutShotCount(layout = state.layout) {
+  const customTemplate = customTemplates.get(layout);
+  if (customTemplate) return customTemplate.photo_slots.length;
   const template = document.querySelector(`[data-layout="${layout}"]`);
   return template?.querySelectorAll(".layout-art i").length ?? 0;
 }
@@ -61,6 +86,7 @@ function selectFrame(frame) {
 
 function selectTemplate(button) {
   state.layout = button.dataset.layout;
+  state.customTemplate = customTemplates.get(state.layout) ?? null;
   document.querySelectorAll(".layout-option").forEach((option) => {
     const selected = option === button;
     option.classList.toggle("is-selected", selected);
@@ -243,6 +269,15 @@ function triggerFlash() {
 }
 
 function getPhotoCells(layout) {
+  const customTemplate = customTemplates.get(layout);
+  if (customTemplate) {
+    return customTemplate.photo_slots.map((slot) => ({
+      x: Math.round(slot.x * 1200),
+      y: Math.round(slot.y * 1800),
+      width: Math.round(slot.width * 1200),
+      height: Math.round(slot.height * 1800),
+    }));
+  }
   if (layout === "single") return [{ x: 64, y: 68, width: 1072, height: 1390 }];
   if (layout === "grid") {
     return [
@@ -717,6 +752,14 @@ function drawComposite(canvas, photos) {
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
+  if (state.customTemplate && state.customTemplate.layout === state.layout) {
+    cells.forEach((cell, index) => {
+      if (photos[index]) drawCover(context, photos[index], cell.x, cell.y, cell.width, cell.height);
+    });
+    context.drawImage(state.customTemplate.frameImage, 0, 0, canvas.width, canvas.height);
+    return;
+  }
+
   if (duoLayouts.has(state.layout)) {
     drawDuoTemplate(context, state.layout, cells, photos, frame);
     return;
@@ -786,7 +829,12 @@ async function captureSequence() {
 
 function resetIdleTimer() {
   clearTimeout(state.timer);
-  if (document.visibilityState === "hidden" || state.busy || state.screen === "welcome") return;
+  if (
+    document.visibilityState === "hidden" ||
+    state.busy ||
+    state.screen === "welcome" ||
+    state.screen.startsWith("operator-")
+  ) return;
   state.timer = window.setTimeout(() => {
     state.photos = [];
     stopCamera();
@@ -794,6 +842,804 @@ function resetIdleTimer() {
     showToast("Sesi direset karena tidak ada aktivitas selama 60 detik.");
   }, 60_000);
 }
+
+function setStatus(element, message = "", type = "error") {
+  element.textContent = message;
+  element.hidden = !message;
+  element.classList.toggle("is-success", type === "success" && Boolean(message));
+}
+
+function supabaseConfig() {
+  const config = window.HOMEBOOTH_SUPABASE;
+  if (!config?.url || !config?.publishableKey) {
+    throw new Error("Koneksi Supabase belum disiapkan. Periksa konfigurasi aplikasi.");
+  }
+  return { url: config.url.replace(/\/+$/, ""), key: config.publishableKey };
+}
+
+function readOperatorSession() {
+  try {
+    const session = JSON.parse(localStorage.getItem(operatorStorageKey) || "null");
+    return session?.access_token && session?.refresh_token ? session : null;
+  } catch {
+    localStorage.removeItem(operatorStorageKey);
+    return null;
+  }
+}
+
+function saveOperatorSession(session) {
+  const expiresAt = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+  localStorage.setItem(operatorStorageKey, JSON.stringify({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    expires_at: expiresAt,
+    user: session.user,
+  }));
+}
+
+async function parseSupabaseResponse(response) {
+  const text = await response.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { message: text };
+    }
+  }
+  if (!response.ok) {
+    const error = new Error(
+      data?.msg ||
+      data?.message ||
+      data?.error_description ||
+      data?.error ||
+      `Permintaan Supabase gagal (${response.status}).`,
+    );
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+async function supabaseRequest(path, options = {}) {
+  const { url, key } = supabaseConfig();
+  const headers = new Headers(options.headers || {});
+  headers.set("apikey", key);
+
+  let token = options.token;
+  if (token === undefined) token = await getOperatorAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  let body = options.body;
+  if (body !== undefined && !(body instanceof Blob) && typeof body !== "string") {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(body);
+  }
+
+  let response;
+  try {
+    response = await fetch(`${url}/${path.replace(/^\/+/, "")}`, {
+      method: options.method || "GET",
+      headers,
+      body,
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error("Tidak bisa terhubung ke Supabase. Periksa koneksi internet lalu coba lagi.");
+    }
+    throw error;
+  }
+  return parseSupabaseResponse(response);
+}
+
+async function getOperatorAccessToken() {
+  const session = readOperatorSession();
+  if (!session) return null;
+  if (Number(session.expires_at) > Math.floor(Date.now() / 1000) + 60) return session.access_token;
+
+  try {
+    const refreshed = await supabaseRequest("auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      body: { refresh_token: session.refresh_token },
+      token: null,
+    });
+    saveOperatorSession({ ...refreshed, user: refreshed.user || session.user });
+    return refreshed.access_token;
+  } catch (error) {
+    if (error.status === 400 || error.status === 401) {
+      localStorage.removeItem(operatorStorageKey);
+      throw new Error(`Sesi operator berakhir. Silakan masuk lagi. (${error.message})`);
+    }
+    throw error;
+  }
+}
+
+function publicFrameUrl(path) {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const { url } = supabaseConfig();
+  return `${url}/storage/v1/object/public/homebooth-frames/${encodedPath}`;
+}
+
+function loadFrameImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Frame template gagal dimuat. Periksa akses file di Supabase Storage."));
+    image.src = url;
+  });
+}
+
+function createCustomTemplateCard(template) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "layout-option custom-layout-option";
+  card.dataset.layout = template.layout;
+  card.dataset.frame = template.accent;
+  card.dataset.size = template.size;
+  card.dataset.category = "custom";
+  card.setAttribute("aria-pressed", String(state.layout === template.layout));
+  card.classList.toggle("is-selected", state.layout === template.layout);
+
+  const art = document.createElement("span");
+  art.className = "layout-art custom-art";
+  art.setAttribute("aria-hidden", "true");
+  const image = document.createElement("img");
+  image.src = template.frameUrl;
+  image.alt = "";
+  art.append(image);
+  template.photo_slots.forEach((slot, index) => {
+    const marker = document.createElement("i");
+    marker.className = "custom-slot-preview";
+    marker.textContent = String(index + 1);
+    marker.style.left = `${slot.x * 100}%`;
+    marker.style.top = `${slot.y * 100}%`;
+    marker.style.width = `${slot.width * 100}%`;
+    marker.style.height = `${slot.height * 100}%`;
+    art.append(marker);
+  });
+
+  const copy = document.createElement("span");
+  copy.className = "template-copy";
+  const title = document.createElement("strong");
+  title.textContent = template.name;
+  const subtitle = document.createElement("small");
+  subtitle.textContent = "Frame buatan operator";
+  copy.append(title, subtitle);
+
+  const meta = document.createElement("span");
+  meta.className = "template-meta";
+  const slots = document.createElement("span");
+  slots.className = "slot-count";
+  slots.textContent = `${template.photo_slots.length} FOTO`;
+  const tag = document.createElement("span");
+  tag.className = "template-tag";
+  tag.textContent = "Custom";
+  meta.append(slots, tag);
+  card.append(art, copy, meta);
+  card.addEventListener("click", () => selectTemplate(card));
+  return card;
+}
+
+async function cacheTemplates(rows) {
+  const activeLayouts = new Set();
+  for (const row of rows) {
+    const photoSlots = Array.isArray(row.photo_slots)
+      ? row.photo_slots.map((slot) => slot && typeof slot === "object"
+        ? {
+          x: Number(slot.x),
+          y: Number(slot.y),
+          width: Number(slot.width),
+          height: Number(slot.height),
+        }
+        : { x: NaN, y: NaN, width: NaN, height: NaN })
+      : [];
+    const invalidSlots = photoSlots.length < 1 ||
+      photoSlots.length > 12 ||
+      photoSlots.length !== Number(row.slot_count) ||
+      photoSlots.some((slot) =>
+        !Number.isFinite(slot.x) ||
+        !Number.isFinite(slot.y) ||
+        !Number.isFinite(slot.width) ||
+        !Number.isFinite(slot.height) ||
+        slot.x < 0 ||
+        slot.y < 0 ||
+        slot.width <= 0 ||
+        slot.height <= 0 ||
+        slot.x + slot.width > 1 ||
+        slot.y + slot.height > 1
+      );
+    if (invalidSlots || !row.frame_path || !row.name || !frameDetails[row.accent]) {
+      throw new Error(`Data template "${row.name || row.id}" belum valid.`);
+    }
+    const layout = `custom-${row.id}`;
+    activeLayouts.add(layout);
+    const previous = customTemplates.get(layout);
+    const template = {
+      ...row,
+      layout,
+      photo_slots: photoSlots,
+      frameUrl: publicFrameUrl(row.frame_path),
+    };
+    template.frameImage = previous?.frame_path === row.frame_path
+      ? previous.frameImage
+      : await loadFrameImage(template.frameUrl);
+    customTemplates.set(layout, template);
+  }
+  for (const layout of customTemplates.keys()) {
+    if (!activeLayouts.has(layout)) customTemplates.delete(layout);
+  }
+  renderCustomTemplateCards();
+}
+
+function renderCustomTemplateCards() {
+  document.querySelectorAll(".custom-layout-option").forEach((card) => card.remove());
+  customTemplates.forEach((template) => {
+    if (!template.is_active) return;
+    layoutOptions.append(createCustomTemplateCard(template));
+  });
+  const selectedTemplate = customTemplates.get(state.layout);
+  if (selectedTemplate?.is_active) {
+    state.customTemplate = selectedTemplate;
+  } else if (state.customTemplate) {
+    state.customTemplate = null;
+    const fallback = layoutOptions.querySelector('[data-layout="lanyard-duo"]');
+    if (fallback) selectTemplate(fallback);
+  }
+  applyTemplateFilters();
+}
+
+async function loadPublicTemplates() {
+  const query = new URLSearchParams({
+    select: "id,name,slot_count,photo_slots,frame_path,size,accent,is_active",
+    is_active: "eq.true",
+    order: "created_at.desc",
+  });
+  const rows = await supabaseRequest(`rest/v1/homebooth_templates?${query}`, { token: null }) || [];
+  await cacheTemplates(rows);
+  setStatus(templateCloudStatus);
+}
+
+async function loginOperator(email, password) {
+  setStatus(operatorLoginStatus);
+  const session = await supabaseRequest("auth/v1/token?grant_type=password", {
+    method: "POST",
+    body: { email, password },
+    token: null,
+  });
+  saveOperatorSession(session);
+}
+
+async function loadManagedTemplates() {
+  const query = new URLSearchParams({
+    select: "id,name,slot_count,photo_slots,frame_path,size,accent,is_active,created_at",
+    order: "created_at.desc",
+  });
+  const rows = await supabaseRequest(`rest/v1/homebooth_templates?${query}`);
+  managedTemplates = rows || [];
+  await cacheTemplates(managedTemplates);
+  renderManagedTemplates();
+}
+
+function renderManagedTemplates() {
+  managedTemplateList.replaceChildren();
+  if (!managedTemplates.length) {
+    const empty = document.createElement("p");
+    empty.className = "managed-empty";
+    empty.textContent = "Belum ada template custom. Unggah frame PNG untuk mulai.";
+    managedTemplateList.append(empty);
+    return;
+  }
+
+  managedTemplates.forEach((template) => {
+    const row = document.createElement("article");
+    row.className = "managed-template-row";
+    const summary = document.createElement("div");
+    summary.className = "managed-template-summary";
+    const title = document.createElement("strong");
+    title.textContent = template.name;
+    const details = document.createElement("small");
+    details.textContent = `${template.slot_count} foto · ${template.is_active ? "Aktif" : "Nonaktif"}`;
+    summary.append(title, details);
+
+    const actions = document.createElement("div");
+    actions.className = "managed-template-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "text-button";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => beginTemplateEdit(template));
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "text-button";
+    toggle.textContent = template.is_active ? "Nonaktifkan" : "Aktifkan";
+    toggle.addEventListener("click", () => toggleTemplate(template));
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "text-button is-danger";
+    remove.textContent = "Hapus";
+    remove.addEventListener("click", () => deleteTemplate(template));
+    actions.append(edit, toggle, remove);
+    row.append(summary, actions);
+    managedTemplateList.append(row);
+  });
+}
+
+function setEditorSlotSelection(index) {
+  editorSelectedSlot = index;
+  document.querySelector("#remove-slot-button").disabled = index < 0;
+}
+
+function drawSlotEditor() {
+  const width = slotEditorCanvas.width;
+  const height = slotEditorCanvas.height;
+  slotEditorContext.clearRect(0, 0, width, height);
+  slotEditorContext.fillStyle = "#f5edf2";
+  slotEditorContext.fillRect(0, 0, width, height);
+  if (editorFrameImage) slotEditorContext.drawImage(editorFrameImage, 0, 0, width, height);
+
+  const drawSlot = (slot, index, draft = false) => {
+    const x = slot.x * width;
+    const y = slot.y * height;
+    const slotWidth = slot.width * width;
+    const slotHeight = slot.height * height;
+    slotEditorContext.fillStyle = draft ? "rgba(237, 75, 154, 0.14)" : "rgba(86, 162, 123, 0.18)";
+    slotEditorContext.fillRect(x, y, slotWidth, slotHeight);
+    slotEditorContext.lineWidth = index === editorSelectedSlot ? 5 : 3;
+    slotEditorContext.setLineDash(draft ? [9, 7] : []);
+    slotEditorContext.strokeStyle = index === editorSelectedSlot ? "#ed4b9a" : "#36875c";
+    slotEditorContext.strokeRect(x, y, slotWidth, slotHeight);
+    slotEditorContext.setLineDash([]);
+    if (!draft) {
+      slotEditorContext.fillStyle = "#36875c";
+      slotEditorContext.fillRect(x, y, 34, 34);
+      slotEditorContext.fillStyle = "#ffffff";
+      slotEditorContext.font = "700 22px sans-serif";
+      slotEditorContext.textAlign = "center";
+      slotEditorContext.textBaseline = "middle";
+      slotEditorContext.fillText(String(index + 1), x + 17, y + 17);
+      slotEditorContext.fillStyle = "#ed4b9a";
+      slotEditorContext.fillRect(x + slotWidth - 18, y + slotHeight - 18, 18, 18);
+    }
+  };
+  editorSlots.forEach(drawSlot);
+  if (editorDraft) drawSlot(editorDraft, -1, true);
+  editorSlotCount.textContent = `${editorSlots.length} slot`;
+}
+
+function pointerPosition(event) {
+  const rect = slotEditorCanvas.getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
+    y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
+  };
+}
+
+function beginTemplateEdit(template) {
+  editingTemplateId = template.id;
+  editorFramePath = template.frame_path;
+  editorFrameFile = null;
+  editorFrameImage = customTemplates.get(`custom-${template.id}`)?.frameImage || null;
+  editorSlots = template.photo_slots.map((slot) => ({
+    x: Number(slot.x),
+    y: Number(slot.y),
+    width: Number(slot.width),
+    height: Number(slot.height),
+  }));
+  document.querySelector("#custom-template-name").value = template.name;
+  document.querySelector("#custom-template-size").value = template.size;
+  document.querySelector("#custom-template-accent").value = template.accent;
+  document.querySelector("#custom-frame-file").value = "";
+  document.querySelector("#template-editor-heading").textContent = "Edit template";
+  document.querySelector("#save-template-button").textContent = "Simpan perubahan";
+  document.querySelector("#cancel-template-edit").hidden = false;
+  setEditorSlotSelection(-1);
+  setStatus(templateEditorStatus);
+  drawSlotEditor();
+  document.querySelector("#template-editor-form").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function resetTemplateEditor() {
+  templateEditorForm.reset();
+  document.querySelector("#custom-template-size").value = "4R";
+  editingTemplateId = null;
+  editorFramePath = null;
+  editorFrameFile = null;
+  editorFrameImage = null;
+  editorSlots = [];
+  editorDraft = null;
+  editorPointer = null;
+  document.querySelector("#template-editor-heading").textContent = "Tambah template";
+  document.querySelector("#save-template-button").textContent = "Simpan template";
+  document.querySelector("#cancel-template-edit").hidden = true;
+  document.querySelector("#custom-frame-file").value = "";
+  setEditorSlotSelection(-1);
+  setStatus(templateEditorStatus);
+  drawSlotEditor();
+}
+
+async function toggleTemplate(template) {
+  setStatus(operatorDashboardStatus);
+  try {
+    await supabaseRequest(`rest/v1/homebooth_templates?id=eq.${encodeURIComponent(template.id)}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: { is_active: !template.is_active },
+    });
+    await loadManagedTemplates();
+    setStatus(operatorDashboardStatus, `Template ${template.is_active ? "dinonaktifkan" : "diaktifkan"}.`, "success");
+  } catch (error) {
+    setStatus(operatorDashboardStatus, `Gagal mengubah status template: ${error.message}`);
+  }
+}
+
+async function removeStoredFrame(path) {
+  if (!path) return;
+  await supabaseRequest("storage/v1/object/homebooth-frames", {
+    method: "DELETE",
+    body: { prefixes: [path] },
+  });
+}
+
+async function deleteTemplate(template) {
+  if (!window.confirm(`Hapus template "${template.name}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+  setStatus(operatorDashboardStatus);
+  try {
+    await supabaseRequest(`rest/v1/homebooth_templates?id=eq.${encodeURIComponent(template.id)}`, {
+      method: "DELETE",
+      headers: { Prefer: "return=minimal" },
+    });
+    try {
+      await removeStoredFrame(template.frame_path);
+    } catch (error) {
+      await loadManagedTemplates();
+      setStatus(operatorDashboardStatus, `Template terhapus, tetapi file PNG gagal dihapus dari Storage: ${error.message}`);
+      return;
+    }
+    await loadManagedTemplates();
+    setStatus(operatorDashboardStatus, "Template berhasil dihapus.", "success");
+  } catch (error) {
+    setStatus(operatorDashboardStatus, `Gagal menghapus template: ${error.message}`);
+  }
+}
+
+async function uploadFrame(file) {
+  const session = readOperatorSession();
+  const userId = session?.user?.id;
+  if (!userId) throw new Error("Sesi operator tidak ditemukan. Silakan masuk lagi.");
+  const path = `${userId}/${crypto.randomUUID()}.png`;
+  await supabaseRequest(`storage/v1/object/homebooth-frames/${path.split("/").map(encodeURIComponent).join("/")}`, {
+    method: "POST",
+    headers: { "Content-Type": "image/png", "x-upsert": "false" },
+    body: file,
+  });
+  return path;
+}
+
+function validateEditorSlots() {
+  if (!editorFrameImage || (!editorFrameFile && !editorFramePath)) {
+    throw new Error("Unggah frame PNG sebelum menyimpan template.");
+  }
+  if (editorSlots.length < 1 || editorSlots.length > 12) {
+    throw new Error("Buat minimal 1 dan maksimal 12 slot foto.");
+  }
+  const invalidSlot = editorSlots.some((slot) =>
+    !Number.isFinite(slot.x) ||
+    !Number.isFinite(slot.y) ||
+    !Number.isFinite(slot.width) ||
+    !Number.isFinite(slot.height) ||
+    slot.x < 0 ||
+    slot.y < 0 ||
+    slot.width <= 0 ||
+    slot.height <= 0 ||
+    slot.x + slot.width > 1 ||
+    slot.y + slot.height > 1
+  );
+  if (invalidSlot) throw new Error("Ada slot foto yang berada di luar frame. Atur ulang sebelum menyimpan.");
+}
+
+async function saveTemplate(event) {
+  event.preventDefault();
+  const button = document.querySelector("#save-template-button");
+  button.disabled = true;
+  setStatus(templateEditorStatus);
+  let uploadedPath = null;
+  try {
+    validateEditorSlots();
+    const formData = new FormData(templateEditorForm);
+    const name = formData.get("name").trim();
+    if (!name) throw new Error("Isi nama template terlebih dahulu.");
+    let framePath = editorFramePath;
+    if (editorFrameFile) {
+      uploadedPath = await uploadFrame(editorFrameFile);
+      framePath = uploadedPath;
+    }
+
+    const payload = {
+      name,
+      slot_count: editorSlots.length,
+      photo_slots: editorSlots,
+      frame_path: framePath,
+      size: formData.get("size"),
+      accent: formData.get("accent"),
+    };
+    const requestPath = editingTemplateId
+      ? `rest/v1/homebooth_templates?id=eq.${encodeURIComponent(editingTemplateId)}`
+      : "rest/v1/homebooth_templates";
+    try {
+      await supabaseRequest(requestPath, {
+        method: editingTemplateId ? "PATCH" : "POST",
+        headers: { Prefer: "return=representation" },
+        body: payload,
+      });
+    } catch (error) {
+      if (uploadedPath) {
+        try {
+          await removeStoredFrame(uploadedPath);
+        } catch (cleanupError) {
+          throw new Error(`${error.message} File PNG baru juga gagal dibersihkan: ${cleanupError.message}`);
+        }
+      }
+      throw error;
+    }
+
+    const oldPath = editingTemplateId
+      ? managedTemplates.find((template) => template.id === editingTemplateId)?.frame_path
+      : null;
+    resetTemplateEditor();
+    let statusMessage = "";
+    if (oldPath && uploadedPath && oldPath !== uploadedPath) {
+      try {
+        await removeStoredFrame(oldPath);
+      } catch (error) {
+        statusMessage = `Template tersimpan, tetapi file frame lama gagal dihapus: ${error.message}`;
+      }
+    }
+    try {
+      await loadManagedTemplates();
+    } catch (error) {
+      statusMessage = `Template tersimpan, tetapi daftar gagal diperbarui: ${error.message}`;
+      setStatus(operatorDashboardStatus, statusMessage);
+      return;
+    }
+    setStatus(
+      operatorDashboardStatus,
+      statusMessage || "Template berhasil disimpan dan tampil di pilihan tamu.",
+      statusMessage ? "error" : "success",
+    );
+  } catch (error) {
+    setStatus(templateEditorStatus, `Gagal menyimpan template: ${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function handleEditorFile(file) {
+  if (!file) return;
+  if (file.type !== "image/png") {
+    setStatus(templateEditorStatus, "Frame harus berupa file PNG transparan.");
+    document.querySelector("#custom-frame-file").value = "";
+    return;
+  }
+  const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+  const fileSignature = new Uint8Array(await file.slice(0, pngSignature.length).arrayBuffer());
+  if (!pngSignature.every((byte, index) => fileSignature[index] === byte)) {
+    setStatus(templateEditorStatus, "File ini bukan PNG yang valid.");
+    document.querySelector("#custom-frame-file").value = "";
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    setStatus(templateEditorStatus, "Ukuran PNG maksimal 10 MB.");
+    document.querySelector("#custom-frame-file").value = "";
+    return;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => {
+    URL.revokeObjectURL(objectUrl);
+    if (Math.abs(image.width / image.height - 2 / 3) > 0.015) {
+      setStatus(templateEditorStatus, "Rasio frame harus 2:3 (contoh ukuran 1200 × 1800 piksel).");
+      document.querySelector("#custom-frame-file").value = "";
+      return;
+    }
+    const sample = document.createElement("canvas");
+    sample.width = 120;
+    sample.height = 180;
+    const sampleContext = sample.getContext("2d", { willReadFrequently: true });
+    if (!sampleContext) {
+      setStatus(templateEditorStatus, "Frame PNG belum bisa diperiksa di browser ini.");
+      document.querySelector("#custom-frame-file").value = "";
+      return;
+    }
+    sampleContext.drawImage(image, 0, 0, sample.width, sample.height);
+    const pixels = sampleContext.getImageData(0, 0, sample.width, sample.height).data;
+    let transparentPixels = 0;
+    for (let index = 3; index < pixels.length; index += 4) {
+      if (pixels[index] < 250) transparentPixels += 1;
+    }
+    if (transparentPixels / (sample.width * sample.height) < 0.05) {
+      setStatus(templateEditorStatus, "Frame PNG perlu memiliki area transparan tempat foto akan terlihat.");
+      document.querySelector("#custom-frame-file").value = "";
+      return;
+    }
+    editorFrameImage = image;
+    editorFrameFile = file;
+    drawSlotEditor();
+    setStatus(templateEditorStatus, "Frame siap. Seret pada area frame untuk menambahkan slot.", "success");
+  };
+  image.onerror = () => {
+    URL.revokeObjectURL(objectUrl);
+    setStatus(templateEditorStatus, "File PNG tidak bisa dibaca. Coba ekspor ulang frame.");
+    document.querySelector("#custom-frame-file").value = "";
+  };
+  image.src = objectUrl;
+}
+
+function onSlotEditorPointerDown(event) {
+  if (!editorFrameImage) {
+    setStatus(templateEditorStatus, "Unggah frame PNG terlebih dahulu.");
+    return;
+  }
+  event.preventDefault();
+  slotEditorCanvas.setPointerCapture(event.pointerId);
+  const point = pointerPosition(event);
+  let selectedIndex = -1;
+  let resize = false;
+  for (let index = editorSlots.length - 1; index >= 0; index -= 1) {
+    const slot = editorSlots[index];
+    if (point.x >= slot.x && point.x <= slot.x + slot.width && point.y >= slot.y && point.y <= slot.y + slot.height) {
+      selectedIndex = index;
+      resize = point.x >= slot.x + slot.width - 0.05 && point.y >= slot.y + slot.height - 0.05;
+      break;
+    }
+  }
+
+  if (selectedIndex < 0) {
+    editorDraft = { x: point.x, y: point.y, width: 0, height: 0 };
+    editorPointer = { id: event.pointerId, start: point, mode: "draw" };
+    setEditorSlotSelection(-1);
+  } else {
+    setEditorSlotSelection(selectedIndex);
+    editorPointer = {
+      id: event.pointerId,
+      start: point,
+      mode: resize ? "resize" : "move",
+      original: { ...editorSlots[selectedIndex] },
+    };
+  }
+  drawSlotEditor();
+}
+
+function onSlotEditorPointerMove(event) {
+  if (!editorPointer || editorPointer.id !== event.pointerId) return;
+  event.preventDefault();
+  const point = pointerPosition(event);
+  if (editorPointer.mode === "draw") {
+    const { start } = editorPointer;
+    editorDraft = {
+      x: Math.min(start.x, point.x),
+      y: Math.min(start.y, point.y),
+      width: Math.abs(point.x - start.x),
+      height: Math.abs(point.y - start.y),
+    };
+  } else {
+    const { start, original } = editorPointer;
+    const slot = editorSlots[editorSelectedSlot];
+    if (editorPointer.mode === "move") {
+      slot.x = Math.max(0, Math.min(1 - slot.width, original.x + point.x - start.x));
+      slot.y = Math.max(0, Math.min(1 - slot.height, original.y + point.y - start.y));
+    } else {
+      slot.width = Math.max(0.025, Math.min(1 - slot.x, original.width + point.x - start.x));
+      slot.height = Math.max(0.025, Math.min(1 - slot.y, original.height + point.y - start.y));
+    }
+  }
+  drawSlotEditor();
+}
+
+function onSlotEditorPointerUp(event) {
+  if (!editorPointer || editorPointer.id !== event.pointerId) return;
+  if (editorPointer.mode === "draw" && editorDraft.width >= 0.025 && editorDraft.height >= 0.025) {
+    editorSlots.push(editorDraft);
+    setEditorSlotSelection(editorSlots.length - 1);
+  }
+  editorPointer = null;
+  editorDraft = null;
+  drawSlotEditor();
+}
+
+document.querySelector("#operator-open-button").addEventListener("click", async () => {
+  if (!readOperatorSession()) {
+    setStatus(operatorLoginStatus);
+    setScreen("operator-login");
+    return;
+  }
+  setScreen("operator-dashboard");
+  setStatus(operatorDashboardStatus);
+  try {
+    await loadManagedTemplates();
+  } catch (error) {
+    if (!readOperatorSession()) {
+      setStatus(operatorLoginStatus, error.message);
+      setScreen("operator-login");
+    } else {
+      setStatus(operatorDashboardStatus, `Template gagal dimuat: ${error.message}`);
+    }
+  }
+});
+
+operatorLoginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.querySelector("#operator-login-button");
+  button.disabled = true;
+  setStatus(operatorLoginStatus);
+  const formData = new FormData(operatorLoginForm);
+  try {
+    await loginOperator(formData.get("email").trim(), formData.get("password"));
+    operatorLoginForm.reset();
+    setScreen("operator-dashboard");
+    try {
+      await loadManagedTemplates();
+    } catch (error) {
+      setStatus(operatorDashboardStatus, `Berhasil masuk, tetapi template gagal dimuat: ${error.message}`);
+    }
+  } catch (error) {
+    setStatus(operatorLoginStatus, `Gagal masuk: ${error.message}`);
+    if (readOperatorSession()) localStorage.removeItem(operatorStorageKey);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.querySelector("#operator-logout-button").addEventListener("click", () => {
+  localStorage.removeItem(operatorStorageKey);
+  resetTemplateEditor();
+  managedTemplates = [];
+  renderManagedTemplates();
+  setScreen("welcome");
+});
+
+document.querySelector("#reload-templates-button").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  setStatus(operatorDashboardStatus);
+  try {
+    await loadManagedTemplates();
+    setStatus(operatorDashboardStatus, "Daftar template sudah diperbarui.", "success");
+  } catch (error) {
+    setStatus(operatorDashboardStatus, `Gagal memuat template: ${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+templateEditorForm.addEventListener("submit", saveTemplate);
+document.querySelector("#custom-frame-file").addEventListener("change", (event) => {
+  handleEditorFile(event.currentTarget.files[0]).catch((error) => {
+    setStatus(templateEditorStatus, `Frame PNG gagal dibaca: ${error.message}`);
+  });
+});
+document.querySelector("#cancel-template-edit").addEventListener("click", resetTemplateEditor);
+document.querySelector("#clear-slots-button").addEventListener("click", () => {
+  editorSlots = [];
+  setEditorSlotSelection(-1);
+  drawSlotEditor();
+});
+document.querySelector("#remove-slot-button").addEventListener("click", () => {
+  if (editorSelectedSlot < 0) return;
+  editorSlots.splice(editorSelectedSlot, 1);
+  setEditorSlotSelection(-1);
+  drawSlotEditor();
+});
+slotEditorCanvas.addEventListener("pointerdown", onSlotEditorPointerDown);
+slotEditorCanvas.addEventListener("pointermove", onSlotEditorPointerMove);
+slotEditorCanvas.addEventListener("pointerup", onSlotEditorPointerUp);
+slotEditorCanvas.addEventListener("pointercancel", onSlotEditorPointerUp);
+window.addEventListener("online", () => {
+  loadPublicTemplates().catch((error) => setStatus(templateCloudStatus, `Template online gagal dimuat: ${error.message}`));
+});
 
 document.querySelectorAll("[data-go]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -824,6 +1670,10 @@ document.querySelectorAll("[data-slot-filter]").forEach((button) => {
       option.setAttribute("aria-pressed", String(active));
     });
     applyTemplateFilters();
+    drawSlotEditor();
+    loadPublicTemplates().catch((error) => {
+      setStatus(templateCloudStatus, `Template custom belum bisa dimuat: ${error.message}`);
+    });
   });
 });
 

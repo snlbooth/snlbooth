@@ -16,7 +16,10 @@
           <span class="brand-icon" aria-hidden="true">h</span>
           <span>homebooth<span class="brand-period">.</span></span>
         </a>
-        <span class="event-name">ACARA DEMO <span class="event-sparkle">✳</span></span>
+        <div class="topbar-tools">
+          <span class="event-name">ACARA DEMO <span class="event-sparkle">✳</span></span>
+          <button class="operator-link" id="operator-open-button" type="button">Operator</button>
+        </div>
       </header>
 
       <section class="screen welcome-screen is-active" data-screen="welcome">
@@ -88,6 +91,7 @@
                 <option value="denim">Denim</option>
                 <option value="receipt">Receipt</option>
                 <option value="retro">Retro</option>
+                <option value="custom">Custom</option>
                 <option value="minimal">Minimal</option>
               </select>
             </label>
@@ -181,6 +185,7 @@
             </button>
           </div>
           <p class="empty-templates" id="empty-templates" hidden>Template-nya belum ketemu. Coba kata kunci lain.</p>
+          <p class="template-cloud-status" id="template-cloud-status" role="status" hidden></p>
         </section>
 
         <section class="choice-section frame-choice" aria-labelledby="frame-heading">
@@ -263,9 +268,99 @@
         </div>
       </section>
 
+      <section class="screen operator-login-screen" data-screen="operator-login" hidden>
+        <div class="operator-heading">
+          <button class="back-button" data-go="welcome" aria-label="Kembali ke booth">←</button>
+          <div>
+            <p class="eyebrow">AREA OPERATOR</p>
+            <h1>Masuk ke <span>Homebooth.</span></h1>
+          </div>
+        </div>
+        <form class="operator-card" id="operator-login-form">
+          <label for="operator-email">Email operator</label>
+          <input id="operator-email" name="email" type="email" autocomplete="username" required />
+          <label for="operator-password">Password</label>
+          <input id="operator-password" name="password" type="password" autocomplete="current-password" required />
+          <p class="operator-status" id="operator-login-status" role="alert" hidden></p>
+          <button class="button button-primary" id="operator-login-button" type="submit">Masuk dashboard <span>↗</span></button>
+          <p class="operator-hint">Tamu tetap bisa foto tanpa login. Akun operator dibuat lewat Supabase dan hanya dipakai untuk mengatur template.</p>
+        </form>
+      </section>
+
+      <section class="screen operator-dashboard-screen" data-screen="operator-dashboard" hidden>
+        <div class="operator-heading">
+          <button class="back-button" data-go="welcome" aria-label="Kembali ke booth">←</button>
+          <div>
+            <p class="eyebrow">PENGELOLAAN TEMPLATE</p>
+            <h1>Template <span>punyamu.</span></h1>
+          </div>
+          <button class="operator-logout" id="operator-logout-button" type="button">Keluar</button>
+        </div>
+        <p class="operator-status" id="operator-dashboard-status" role="status" hidden></p>
+        <div class="operator-grid">
+          <form class="operator-card template-editor" id="template-editor-form">
+            <div class="operator-card-heading">
+              <div>
+                <p class="eyebrow">FRAME BARU</p>
+                <h2 id="template-editor-heading">Tambah template</h2>
+              </div>
+              <span class="operator-count" id="editor-slot-count">0 slot</span>
+            </div>
+            <label for="custom-template-name">Nama template</label>
+            <input id="custom-template-name" name="name" maxlength="48" placeholder="Contoh: Denim Summer" required />
+            <div class="operator-fields-row">
+              <label for="custom-template-size">Ukuran output
+                <select id="custom-template-size" name="size">
+                  <option value="4R">4R · 1200 × 1800</option>
+                </select>
+              </label>
+              <label for="custom-template-accent">Warna aksen
+                <select id="custom-template-accent" name="accent">
+                  <option value="lilac">Dreamy</option>
+                  <option value="coral">Blush</option>
+                  <option value="mint">Garden</option>
+                </select>
+              </label>
+            </div>
+            <label class="frame-upload-label" for="custom-frame-file">
+              <span>Unggah frame PNG</span>
+              <small>PNG transparan rasio 2:3, maksimal 10 MB</small>
+              <input id="custom-frame-file" type="file" accept="image/png" />
+            </label>
+            <div class="slot-editor-wrap">
+              <canvas id="slot-editor-canvas" width="600" height="900" aria-label="Editor area foto: seret untuk membuat atau mengatur slot"></canvas>
+            </div>
+            <p class="slot-editor-hint">Seret di area frame untuk menandai setiap lubang foto. Seret slot untuk memindahkan; tarik sudut kanan bawah untuk mengubah ukuran.</p>
+            <div class="slot-editor-actions">
+              <button class="button button-secondary" id="remove-slot-button" type="button" disabled>Hapus slot</button>
+              <button class="button button-secondary" id="clear-slots-button" type="button">Bersihkan slot</button>
+            </div>
+            <p class="operator-status" id="template-editor-status" role="alert" hidden></p>
+            <div class="template-save-actions">
+              <button class="button button-secondary" id="cancel-template-edit" type="button" hidden>Batal edit</button>
+              <button class="button button-primary" id="save-template-button" type="submit">Simpan template</button>
+            </div>
+          </form>
+          <section class="operator-card managed-templates" aria-labelledby="managed-templates-heading">
+            <div class="operator-card-heading">
+              <div>
+                <p class="eyebrow">TEMPLATE ONLINE</p>
+                <h2 id="managed-templates-heading">Punyamu</h2>
+              </div>
+              <button class="text-button" id="reload-templates-button" type="button">Muat ulang</button>
+            </div>
+            <p class="operator-hint">Template aktif langsung muncul di pilihan tamu. Template nonaktif tetap tersimpan.</p>
+            <div class="managed-template-list" id="managed-template-list">
+              <p class="managed-empty">Masuk untuk memuat template.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
       <div class="toast" id="toast" role="alert" aria-live="assertive"></div>
       <footer class="app-footer"><span>✳</span> Bikin momen, jadi kenangan.</footer>
     </main>
+    <script src="supabase-config.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
