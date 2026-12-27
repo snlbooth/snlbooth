@@ -1,0 +1,347 @@
+const state = {
+  screen: "welcome",
+  layout: "strip",
+  frame: "coral",
+  stream: null,
+  photos: [],
+  busy: false,
+  timer: null,
+  toastTimer: null,
+};
+
+const screens = [...document.querySelectorAll("[data-screen]")];
+const video = document.querySelector("#camera-video");
+const cameraStage = document.querySelector("#camera-stage");
+const cameraPlaceholder = document.querySelector("#camera-placeholder");
+const cameraStatus = document.querySelector("#camera-status");
+const captureButton = document.querySelector("#capture-button");
+const captureLabel = document.querySelector("#capture-label");
+const shotCount = document.querySelector("#shot-count");
+const countdown = document.querySelector("#countdown");
+const flashOverlay = document.querySelector("#flash-overlay");
+const resultCanvas = document.querySelector("#photo-result");
+const resultWrap = document.querySelector("#photo-result-wrap");
+const toast = document.querySelector("#toast");
+
+const layoutDetails = {
+  strip: { shots: 3, name: "FOTO" },
+  grid: { shots: 4, name: "FOTO" },
+  single: { shots: 1, name: "FOTO" },
+};
+
+const frameDetails = {
+  coral: { color: "#ff765f", pale: "#f9e7d8", mark: "✳" },
+  mint: { color: "#74a786", pale: "#edf0d2", mark: "✿" },
+  lilac: { color: "#9e82cf", pale: "#f2e8f3", mark: "✦" },
+};
+
+function setScreen(name) {
+  state.screen = name;
+  screens.forEach((screen) => {
+    const active = screen.dataset.screen === name;
+    screen.hidden = !active;
+    screen.classList.toggle("is-active", active);
+  });
+  window.scrollTo(0, 0);
+  resetIdleTimer();
+
+  if (name === "camera") {
+    updateShotCount();
+    updateCaptureButton();
+  } else {
+    stopCamera();
+  }
+}
+
+function updateShotCount() {
+  const total = layoutDetails[state.layout].shots;
+  const current = Math.min(state.photos.length + 1, total);
+  shotCount.textContent = `FOTO ${current} DARI ${total}`;
+}
+
+function updateCaptureButton() {
+  if (state.busy) {
+    captureButton.disabled = true;
+    captureLabel.textContent = "Siap-siap...";
+    return;
+  }
+
+  captureButton.disabled = false;
+  if (!state.stream) {
+    captureLabel.textContent = "Nyalakan kamera";
+  } else if (state.photos.length < layoutDetails[state.layout].shots) {
+    captureLabel.textContent = state.photos.length ? "Foto berikutnya" : "Mulai foto";
+  } else {
+    captureLabel.textContent = "Foto ulang";
+  }
+}
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("is-visible");
+  clearTimeout(state.toastTimer);
+  state.toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 5200);
+}
+
+function stopCamera() {
+  if (state.stream) {
+    state.stream.getTracks().forEach((track) => track.stop());
+    state.stream = null;
+  }
+  video.srcObject = null;
+  video.dataset.ready = "false";
+  cameraPlaceholder.hidden = false;
+}
+
+async function startCamera() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    cameraStatus.textContent = "Kamera perlu Safari dengan koneksi aman (HTTPS).";
+    cameraStatus.classList.add("error");
+    showToast("Buka Homebooth lewat HTTPS, lalu izinkan akses kamera di Safari.");
+    return false;
+  }
+
+  cameraStatus.classList.remove("error");
+  cameraStatus.textContent = "Meminta izin kamera...";
+  captureButton.disabled = true;
+
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: "user",
+        width: { ideal: 1920 },
+        height: { ideal: 1440 },
+      },
+    });
+    video.srcObject = state.stream;
+    await video.play();
+    await new Promise((resolve) => {
+      if (video.videoWidth) resolve();
+      else video.addEventListener("loadedmetadata", resolve, { once: true });
+    });
+    video.dataset.ready = "true";
+    cameraPlaceholder.hidden = true;
+    cameraStatus.textContent = "Kamera aktif — siap-siap senyum!";
+    state.photos = [];
+    updateShotCount();
+    updateCaptureButton();
+    resetIdleTimer();
+    return true;
+  } catch (error) {
+    stopCamera();
+    cameraStatus.classList.add("error");
+    if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+      cameraStatus.textContent = "Izin kamera belum diberikan. Aktifkan di Pengaturan Safari, lalu coba lagi.";
+      showToast("Homebooth perlu izin kamera. Buka Pengaturan > Safari > Kamera, lalu pilih Izinkan.");
+    } else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+      cameraStatus.textContent = "Kamera tidak ditemukan di perangkat ini.";
+      showToast("Kamera tidak ditemukan. Coba gunakan perangkat dengan kamera depan.");
+    } else if (error.name === "NotReadableError" || error.name === "TrackStartError") {
+      cameraStatus.textContent = "Kamera sedang dipakai aplikasi lain.";
+      showToast("Tutup aplikasi lain yang memakai kamera, lalu coba lagi.");
+    } else {
+      cameraStatus.textContent = "Kamera belum bisa dinyalakan. Coba lagi.";
+      showToast(`Kamera gagal dinyalakan: ${error.message || "periksa izin dan koneksi aman."}`);
+    }
+    updateCaptureButton();
+    return false;
+  }
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
+async function countdownForPhoto() {
+  state.busy = true;
+  updateCaptureButton();
+  for (const number of [3, 2, 1]) {
+    countdown.textContent = number;
+    await wait(750);
+  }
+  countdown.textContent = "";
+}
+
+function captureCurrentPhoto() {
+  if (!video.videoWidth || !video.videoHeight) {
+    throw new Error("Pratinjau kamera belum siap. Tunggu sebentar lalu coba lagi.");
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Kamera belum bisa mengambil foto di browser ini.");
+  context.translate(canvas.width, 0);
+  context.scale(-1, 1);
+  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function triggerFlash() {
+  flashOverlay.classList.remove("flash");
+  void flashOverlay.offsetWidth;
+  flashOverlay.classList.add("flash");
+}
+
+function getPhotoCells(layout) {
+  if (layout === "single") return [{ x: 64, y: 68, width: 1072, height: 1390 }];
+  if (layout === "grid") {
+    return [
+      { x: 64, y: 82, width: 512, height: 674 },
+      { x: 624, y: 82, width: 512, height: 674 },
+      { x: 64, y: 786, width: 512, height: 674 },
+      { x: 624, y: 786, width: 512, height: 674 },
+    ];
+  }
+  return [
+    { x: 116, y: 70, width: 968, height: 444 },
+    { x: 116, y: 548, width: 968, height: 444 },
+    { x: 116, y: 1026, width: 968, height: 444 },
+  ];
+}
+
+function drawCover(context, image, x, y, width, height) {
+  const scale = Math.max(width / image.width, height / image.height);
+  const sourceWidth = width / scale;
+  const sourceHeight = height / scale;
+  const sourceX = (image.width - sourceWidth) / 2;
+  const sourceY = (image.height - sourceHeight) / 2;
+  context.save();
+  context.beginPath();
+  context.rect(x, y, width, height);
+  context.clip();
+  context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+  context.restore();
+}
+
+function drawComposite(canvas, photos) {
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Hasil foto belum bisa ditampilkan.");
+  const frame = frameDetails[state.frame];
+  const cells = getPhotoCells(state.layout);
+  canvas.width = 1200;
+  canvas.height = 1600;
+  context.fillStyle = frame.pale;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  cells.forEach((cell, index) => {
+    context.fillStyle = "#fffefa";
+    context.fillRect(cell.x - 8, cell.y - 8, cell.width + 16, cell.height + 16);
+    if (photos[index]) drawCover(context, photos[index], cell.x, cell.y, cell.width, cell.height);
+    else {
+      context.fillStyle = "#e9e4da";
+      context.fillRect(cell.x, cell.y, cell.width, cell.height);
+    }
+  });
+
+  context.fillStyle = frame.color;
+  context.font = "700 25px Avenir Next, Arial, sans-serif";
+  context.textBaseline = "middle";
+  context.fillText("HOMEBOOTH", 74, 1538);
+  context.textAlign = "right";
+  context.fillStyle = "#454943";
+  context.font = "700 29px Georgia, serif";
+  context.fillText(frame.mark, 1126, 1538);
+}
+
+async function captureSequence() {
+  if (state.busy) return;
+  if (!state.stream && !(await startCamera())) return;
+
+  try {
+    state.photos = [];
+    updateShotCount();
+    for (let index = 0; index < layoutDetails[state.layout].shots; index += 1) {
+      await countdownForPhoto();
+      const photo = captureCurrentPhoto();
+      state.photos.push(photo);
+      triggerFlash();
+      updateShotCount();
+      await wait(350);
+    }
+    drawComposite(resultCanvas, state.photos);
+    resultWrap.dataset.frame = state.frame;
+    setScreen("review");
+  } catch (error) {
+    showToast(error.message || "Foto belum bisa diambil. Coba lagi.");
+    cameraStatus.textContent = "Ada kendala saat mengambil foto. Coba lagi.";
+    cameraStatus.classList.add("error");
+  } finally {
+    state.busy = false;
+    updateCaptureButton();
+    resetIdleTimer();
+  }
+}
+
+function resetIdleTimer() {
+  clearTimeout(state.timer);
+  if (document.visibilityState === "hidden" || state.busy || state.screen === "welcome") return;
+  state.timer = window.setTimeout(() => {
+    state.photos = [];
+    stopCamera();
+    setScreen("welcome");
+    showToast("Sesi direset karena tidak ada aktivitas selama 60 detik.");
+  }, 60_000);
+}
+
+document.querySelectorAll("[data-go]").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.go === "camera") {
+      state.photos = [];
+      cameraStage.dataset.frame = state.frame;
+    }
+    setScreen(button.dataset.go);
+  });
+});
+
+document.querySelectorAll("[data-layout]").forEach((button) => {
+  button.addEventListener("click", () => {
+    state.layout = button.dataset.layout;
+    document.querySelectorAll("[data-layout]").forEach((option) => {
+      const selected = option === button;
+      option.classList.toggle("is-selected", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+  });
+});
+
+document.querySelectorAll("[data-frame]").forEach((button) => {
+  if (!button.classList.contains("camera-stage") && !button.classList.contains("photo-result-wrap")) {
+    button.addEventListener("click", () => {
+      state.frame = button.dataset.frame;
+      document.querySelectorAll(".frame-option").forEach((option) => {
+        const selected = option === button;
+        option.classList.toggle("is-selected", selected);
+        option.setAttribute("aria-pressed", String(selected));
+      });
+      cameraStage.dataset.frame = state.frame;
+      resultWrap.dataset.frame = state.frame;
+      if (state.photos.length) drawComposite(resultCanvas, state.photos);
+    });
+  }
+});
+
+captureButton.addEventListener("click", captureSequence);
+
+document.querySelector("#retake-button").addEventListener("click", () => {
+  state.photos = [];
+  setScreen("camera");
+});
+
+document.querySelector("#continue-button").addEventListener("click", () => {
+  showToast("Tahap kamera dan frame selesai. Fitur berikutnya dibuka setelah kamu tes tahap ini.");
+});
+
+document.addEventListener("pointerdown", resetIdleTimer, { passive: true });
+document.addEventListener("keydown", resetIdleTimer);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    clearTimeout(state.timer);
+  } else {
+    resetIdleTimer();
+  }
+});
+window.addEventListener("pagehide", () => clearTimeout(state.timer));
+
+window.addEventListener("beforeunload", stopCamera);
