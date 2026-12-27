@@ -24,7 +24,7 @@ const resultWrap = document.querySelector("#photo-result-wrap");
 const toast = document.querySelector("#toast");
 
 const frameDetails = {
-  coral: { color: "#ff765f", pale: "#f9e7d8", mark: "✳" },
+  coral: { color: "#ed4b9a", pale: "#fff0f7", mark: "✳" },
   mint: { color: "#74a786", pale: "#edf0d2", mark: "✿" },
   lilac: { color: "#9e82cf", pale: "#f2e8f3", mark: "✦" },
 };
@@ -32,6 +32,53 @@ const frameDetails = {
 function getLayoutShotCount(layout = state.layout) {
   const template = document.querySelector(`[data-layout="${layout}"]`);
   return template?.querySelectorAll(".layout-art i").length ?? 0;
+}
+
+const templateFilters = { slots: "all", size: "all", category: "all", search: "" };
+
+function selectFrame(frame) {
+  state.frame = frame;
+  document.querySelectorAll(".frame-option").forEach((option) => {
+    const selected = option.dataset.frame === frame;
+    option.classList.toggle("is-selected", selected);
+    option.setAttribute("aria-pressed", String(selected));
+  });
+  cameraStage.dataset.frame = frame;
+  resultWrap.dataset.frame = frame;
+  if (state.photos.length) drawComposite(resultCanvas, state.photos);
+}
+
+function selectTemplate(button) {
+  state.layout = button.dataset.layout;
+  document.querySelectorAll(".layout-option").forEach((option) => {
+    const selected = option === button;
+    option.classList.toggle("is-selected", selected);
+    option.setAttribute("aria-pressed", String(selected));
+  });
+  if (button.dataset.frame) selectFrame(button.dataset.frame);
+  updateShotCount();
+}
+
+function applyTemplateFilters() {
+  const cards = [...document.querySelectorAll(".layout-option")];
+  const visibleCards = [];
+  cards.forEach((card) => {
+    const slots = getLayoutShotCount(card.dataset.layout);
+    const name = card.querySelector(".template-copy strong").textContent.toLocaleLowerCase("id");
+    const matches =
+      (templateFilters.slots === "all" || slots === Number(templateFilters.slots)) &&
+      (templateFilters.size === "all" || card.dataset.size === templateFilters.size) &&
+      (templateFilters.category === "all" || card.dataset.category === templateFilters.category) &&
+      name.includes(templateFilters.search);
+    card.hidden = !matches;
+    if (matches) visibleCards.push(card);
+  });
+
+  const count = document.querySelector("#template-total");
+  count.textContent = `${visibleCards.length} template`;
+  document.querySelector("#empty-templates").hidden = visibleCards.length > 0;
+  const selected = document.querySelector(".layout-option.is-selected");
+  if (selected?.hidden && visibleCards[0]) selectTemplate(visibleCards[0]);
 }
 
 function setScreen(name) {
@@ -195,12 +242,22 @@ function getPhotoCells(layout) {
   }
   if (layout === "collage") {
     return [
-      { x: 64, y: 80, width: 516, height: 400 },
-      { x: 64, y: 500, width: 516, height: 400 },
-      { x: 64, y: 920, width: 516, height: 450 },
-      { x: 620, y: 80, width: 516, height: 260 },
-      { x: 620, y: 360, width: 516, height: 400 },
-      { x: 620, y: 780, width: 516, height: 590 },
+      { x: 64, y: 70, width: 512, height: 430 },
+      { x: 624, y: 70, width: 512, height: 430 },
+      { x: 64, y: 530, width: 512, height: 430 },
+      { x: 624, y: 530, width: 512, height: 430 },
+      { x: 64, y: 990, width: 512, height: 430 },
+      { x: 624, y: 990, width: 512, height: 430 },
+    ];
+  }
+  if (layout === "collage-grid") {
+    return [
+      { x: 64, y: 70, width: 512, height: 430 },
+      { x: 624, y: 70, width: 512, height: 430 },
+      { x: 64, y: 530, width: 512, height: 430 },
+      { x: 624, y: 530, width: 512, height: 430 },
+      { x: 64, y: 990, width: 512, height: 430 },
+      { x: 624, y: 990, width: 512, height: 430 },
     ];
   }
   return [
@@ -238,23 +295,32 @@ function drawComposite(canvas, photos) {
   context.fillRect(0, 0, canvas.width, canvas.height);
 
   cells.forEach((cell, index) => {
-    context.fillStyle = "#fffefa";
-    context.fillRect(cell.x - 8, cell.y - 8, cell.width + 16, cell.height + 16);
+    const border = 12;
+    context.fillStyle = frame.color;
+    context.fillRect(cell.x - border, cell.y - border, cell.width + border * 2, cell.height + border * 2);
     if (photos[index]) drawCover(context, photos[index], cell.x, cell.y, cell.width, cell.height);
     else {
-      context.fillStyle = "#e9e4da";
+      context.fillStyle = "#fffafd";
       context.fillRect(cell.x, cell.y, cell.width, cell.height);
     }
   });
 
+  const footerY = 1480;
   context.fillStyle = frame.color;
-  context.font = "700 25px Avenir Next, Arial, sans-serif";
+  context.fillRect(64, footerY, 1072, 52);
+  for (let x = 64; x < 1136; x += 24) {
+    context.beginPath();
+    context.arc(x + 12, footerY, 12, Math.PI, 0, true);
+    context.fill();
+  }
+  context.font = "700 22px Avenir Next, Arial, sans-serif";
   context.textBaseline = "middle";
-  context.fillText("HOMEBOOTH", 74, 1538);
+  context.fillStyle = "#fffafd";
+  context.fillText("HOMEBOOTH  ·  MOMENTS TO KEEP", 80, footerY + 30);
   context.textAlign = "right";
-  context.fillStyle = "#454943";
-  context.font = "700 29px Georgia, serif";
-  context.fillText(frame.mark, 1126, 1538);
+  context.font = "700 27px Georgia, serif";
+  context.fillText(frame.mark, 1120, footerY + 30);
+  context.textAlign = "left";
 }
 
 async function captureSequence() {
@@ -311,30 +377,49 @@ document.querySelectorAll("[data-go]").forEach((button) => {
 
 document.querySelectorAll("[data-layout]").forEach((button) => {
   button.addEventListener("click", () => {
-    state.layout = button.dataset.layout;
-    document.querySelectorAll("[data-layout]").forEach((option) => {
-      const selected = option === button;
-      option.classList.toggle("is-selected", selected);
-      option.setAttribute("aria-pressed", String(selected));
-    });
+    selectTemplate(button);
   });
 });
 
-document.querySelectorAll("[data-frame]").forEach((button) => {
-  if (!button.classList.contains("camera-stage") && !button.classList.contains("photo-result-wrap")) {
-    button.addEventListener("click", () => {
-      state.frame = button.dataset.frame;
-      document.querySelectorAll(".frame-option").forEach((option) => {
-        const selected = option === button;
-        option.classList.toggle("is-selected", selected);
-        option.setAttribute("aria-pressed", String(selected));
-      });
-      cameraStage.dataset.frame = state.frame;
-      resultWrap.dataset.frame = state.frame;
-      if (state.photos.length) drawComposite(resultCanvas, state.photos);
-    });
-  }
+document.querySelectorAll(".frame-option").forEach((button) => {
+  button.addEventListener("click", () => selectFrame(button.dataset.frame));
 });
+
+document.querySelectorAll("[data-slot-filter]").forEach((button) => {
+  button.addEventListener("click", () => {
+    templateFilters.slots = button.dataset.slotFilter;
+    document.querySelectorAll("[data-slot-filter]").forEach((option) => {
+      const active = option === button;
+      option.classList.toggle("is-active", active);
+      option.setAttribute("aria-pressed", String(active));
+    });
+    applyTemplateFilters();
+  });
+});
+
+document.querySelectorAll("[data-size-filter]").forEach((button) => {
+  button.addEventListener("click", () => {
+    templateFilters.size = button.dataset.sizeFilter;
+    document.querySelectorAll("[data-size-filter]").forEach((option) => {
+      const active = option === button;
+      option.classList.toggle("is-active", active);
+      option.setAttribute("aria-pressed", String(active));
+    });
+    applyTemplateFilters();
+  });
+});
+
+document.querySelector("#template-category-filter").addEventListener("change", (event) => {
+  templateFilters.category = event.target.value;
+  applyTemplateFilters();
+});
+
+document.querySelector("#template-search").addEventListener("input", (event) => {
+  templateFilters.search = event.target.value.trim().toLocaleLowerCase("id");
+  applyTemplateFilters();
+});
+
+applyTemplateFilters();
 
 captureButton.addEventListener("click", captureSequence);
 

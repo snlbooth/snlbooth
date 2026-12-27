@@ -54,64 +54,102 @@
           </div>
         </div>
 
-        <div class="setup-columns">
-          <section class="choice-section" aria-labelledby="layout-heading">
-            <div class="choice-heading">
-              <div><span class="number-badge">01</span><h2 id="layout-heading">Pilih template</h2></div>
-              <p>Jumlah foto mengikuti slotnya.</p>
+        <section class="template-library" aria-labelledby="layout-heading">
+          <div class="choice-heading">
+            <div><span class="number-badge">01</span><h2 id="layout-heading">Pilih template</h2></div>
+            <p>Jumlah jepretan mengikuti slot template.</p>
+          </div>
+          <div class="template-toolbar">
+            <div class="template-filter">
+              <span>Slot</span>
+              <div class="filter-pills" role="group" aria-label="Filter jumlah slot">
+                <button class="filter-pill is-active" data-slot-filter="all" aria-pressed="true">Semua</button>
+                <button class="filter-pill" data-slot-filter="6" aria-pressed="false">6</button>
+              </div>
             </div>
-            <div class="layout-options">
-              <button class="layout-option is-selected" data-layout="strip" aria-pressed="true">
-                <span class="layout-art strip-art" aria-hidden="true">
-                  <i>1</i><i>2</i><i>3</i><b>HB</b>
-                </span>
-                <span class="template-copy"><strong>Sunshine strip</strong><small>3 slot · foto strip</small></span>
-                <span class="slot-count">3 FOTO</span>
-              </button>
-              <button class="layout-option" data-layout="grid" aria-pressed="false">
-                <span class="layout-art grid-art" aria-hidden="true">
-                  <i>1</i><i>2</i><i>3</i><i>4</i>
-                </span>
-                <span class="template-copy"><strong>Besties grid</strong><small>4 slot · kotak rapi</small></span>
-                <span class="slot-count">4 FOTO</span>
-              </button>
-              <button class="layout-option" data-layout="collage" aria-pressed="false">
-                <span class="layout-art collage-art" aria-hidden="true">
-                  <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i>
-                  <b>✳</b>
-                </span>
-                <span class="template-copy"><strong>Little moments</strong><small>6 slot · scrapbook</small></span>
-                <span class="slot-count">6 FOTO</span>
-              </button>
-              <button class="layout-option" data-layout="single" aria-pressed="false">
-                <span class="layout-art single-art" aria-hidden="true"><i>1</i><b>✦</b></span>
-                <span class="template-copy"><strong>Main character</strong><small>1 slot · portrait</small></span>
-                <span class="slot-count">1 FOTO</span>
-              </button>
+            <div class="template-filter">
+              <span>Ukuran</span>
+              <div class="filter-pills" role="group" aria-label="Filter ukuran cetak">
+                <button class="filter-pill is-active" data-size-filter="all" aria-pressed="true">Semua</button>
+                <button class="filter-pill" data-size-filter="4R" aria-pressed="false">4R</button>
+                <button class="filter-pill" data-size-filter="2R" aria-pressed="false">2R</button>
+              </div>
             </div>
-          </section>
+            <label class="template-category">
+              <span class="visually-hidden">Kategori template</span>
+              <select id="template-category-filter">
+                <option value="all">Semua kategori</option>
+                <option value="classic">Classic</option>
+                <option value="scrapbook">Scrapbook</option>
+                <option value="cute">Cute</option>
+                <option value="minimal">Minimal</option>
+              </select>
+            </label>
+            <label class="template-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="template-search" type="search" placeholder="Cari template..." autocomplete="off" />
+            </label>
+            <span class="template-total" id="template-total" aria-live="polite">5 template</span>
+          </div>
 
-          <section class="choice-section frame-choice" aria-labelledby="frame-heading">
-            <div class="choice-heading">
-              <div><span class="number-badge">02</span><h2 id="frame-heading">Pilih frame</h2></div>
-              <p>Bikin fotomu makin khas.</p>
-            </div>
-            <div class="frame-options">
-              <button class="frame-option frame-coral is-selected" data-frame="coral" aria-label="Frame coral" aria-pressed="true">
-                <span class="frame-swatch"><i>HB</i><b>✳</b></span>
-                <span>Sunshine</span>
-              </button>
-              <button class="frame-option frame-mint" data-frame="mint" aria-label="Frame mint" aria-pressed="false">
-                <span class="frame-swatch"><i>HB</i><b>✿</b></span>
-                <span>Garden</span>
-              </button>
-              <button class="frame-option frame-lilac" data-frame="lilac" aria-label="Frame lilac" aria-pressed="false">
-                <span class="frame-swatch"><i>HB</i><b>✦</b></span>
-                <span>Dreamy</span>
-              </button>
-            </div>
-          </section>
-        </div>
+          <div class="layout-options">
+            <button class="layout-option is-selected" data-layout="strip" data-frame="coral" data-size="2R" data-category="classic" aria-pressed="true">
+              <span class="layout-art strip-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><b>HB</b>
+              </span>
+              <span class="template-copy"><strong>Sunshine strip</strong><small>Strip klasik · 2R</small></span>
+              <span class="template-meta"><span class="slot-count">3 FOTO</span><span class="template-tag">Classic</span></span>
+            </button>
+            <button class="layout-option" data-layout="grid" data-frame="mint" data-size="4R" data-category="classic" aria-pressed="false">
+              <span class="layout-art grid-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i>
+              </span>
+              <span class="template-copy"><strong>Besties grid</strong><small>Kotak rapi · 4R</small></span>
+              <span class="template-meta"><span class="slot-count">4 FOTO</span><span class="template-tag">Classic</span></span>
+            </button>
+            <button class="layout-option" data-layout="collage" data-frame="coral" data-size="4R" data-category="scrapbook" aria-pressed="false">
+              <span class="layout-art collage-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✳</b>
+              </span>
+              <span class="template-copy"><strong>Little moments</strong><small>Scrapbook kolase · 4R</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Scrapbook</span></span>
+            </button>
+            <button class="layout-option" data-layout="collage-grid" data-frame="coral" data-size="4R" data-category="cute" aria-pressed="false">
+              <span class="layout-art collage-grid-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✿</b>
+              </span>
+              <span class="template-copy"><strong>Pink story</strong><small>Grid manis · 4R</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Cute</span></span>
+            </button>
+            <button class="layout-option" data-layout="single" data-frame="lilac" data-size="2R" data-category="minimal" aria-pressed="false">
+              <span class="layout-art single-art" aria-hidden="true"><i>1</i><b>✦</b></span>
+              <span class="template-copy"><strong>Main character</strong><small>Portrait simpel · 2R</small></span>
+              <span class="template-meta"><span class="slot-count">1 FOTO</span><span class="template-tag">Minimal</span></span>
+            </button>
+          </div>
+          <p class="empty-templates" id="empty-templates" hidden>Template-nya belum ketemu. Coba kata kunci lain.</p>
+        </section>
+
+        <section class="choice-section frame-choice" aria-labelledby="frame-heading">
+          <div class="choice-heading">
+            <div><span class="number-badge">02</span><h2 id="frame-heading">Pilih warna frame</h2></div>
+            <p>Warna bisa diganti sebelum foto.</p>
+          </div>
+          <div class="frame-options">
+            <button class="frame-option frame-coral is-selected" data-frame="coral" aria-label="Frame pink" aria-pressed="true">
+              <span class="frame-swatch"><i>HB</i><b>✳</b></span>
+              <span>Blush</span>
+            </button>
+            <button class="frame-option frame-mint" data-frame="mint" aria-label="Frame mint" aria-pressed="false">
+              <span class="frame-swatch"><i>HB</i><b>✿</b></span>
+              <span>Garden</span>
+            </button>
+            <button class="frame-option frame-lilac" data-frame="lilac" aria-label="Frame lilac" aria-pressed="false">
+              <span class="frame-swatch"><i>HB</i><b>✦</b></span>
+              <span>Dreamy</span>
+            </button>
+          </div>
+        </section>
 
         <div class="setup-footer">
           <p><span>✦</span> Kamu bisa ulang foto kalau belum puas.</p>
