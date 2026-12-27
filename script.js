@@ -23,17 +23,16 @@ const resultCanvas = document.querySelector("#photo-result");
 const resultWrap = document.querySelector("#photo-result-wrap");
 const toast = document.querySelector("#toast");
 
-const layoutDetails = {
-  strip: { shots: 3, name: "FOTO" },
-  grid: { shots: 4, name: "FOTO" },
-  single: { shots: 1, name: "FOTO" },
-};
-
 const frameDetails = {
   coral: { color: "#ff765f", pale: "#f9e7d8", mark: "✳" },
   mint: { color: "#74a786", pale: "#edf0d2", mark: "✿" },
   lilac: { color: "#9e82cf", pale: "#f2e8f3", mark: "✦" },
 };
+
+function getLayoutShotCount(layout = state.layout) {
+  const template = document.querySelector(`[data-layout="${layout}"]`);
+  return template?.querySelectorAll(".layout-art i").length ?? 0;
+}
 
 function setScreen(name) {
   state.screen = name;
@@ -54,7 +53,7 @@ function setScreen(name) {
 }
 
 function updateShotCount() {
-  const total = layoutDetails[state.layout].shots;
+  const total = getLayoutShotCount();
   const current = Math.min(state.photos.length + 1, total);
   shotCount.textContent = `FOTO ${current} DARI ${total}`;
 }
@@ -69,7 +68,7 @@ function updateCaptureButton() {
   captureButton.disabled = false;
   if (!state.stream) {
     captureLabel.textContent = "Nyalakan kamera";
-  } else if (state.photos.length < layoutDetails[state.layout].shots) {
+  } else if (state.photos.length < getLayoutShotCount()) {
     captureLabel.textContent = state.photos.length ? "Foto berikutnya" : "Mulai foto";
   } else {
     captureLabel.textContent = "Foto ulang";
@@ -194,6 +193,16 @@ function getPhotoCells(layout) {
       { x: 624, y: 786, width: 512, height: 674 },
     ];
   }
+  if (layout === "collage") {
+    return [
+      { x: 64, y: 80, width: 516, height: 400 },
+      { x: 64, y: 500, width: 516, height: 400 },
+      { x: 64, y: 920, width: 516, height: 450 },
+      { x: 620, y: 80, width: 516, height: 260 },
+      { x: 620, y: 360, width: 516, height: 400 },
+      { x: 620, y: 780, width: 516, height: 590 },
+    ];
+  }
   return [
     { x: 116, y: 70, width: 968, height: 444 },
     { x: 116, y: 548, width: 968, height: 444 },
@@ -220,6 +229,9 @@ function drawComposite(canvas, photos) {
   if (!context) throw new Error("Hasil foto belum bisa ditampilkan.");
   const frame = frameDetails[state.frame];
   const cells = getPhotoCells(state.layout);
+  if (cells.length !== getLayoutShotCount()) {
+    throw new Error("Jumlah slot template dan foto belum cocok. Pilih template lagi.");
+  }
   canvas.width = 1200;
   canvas.height = 1600;
   context.fillStyle = frame.pale;
@@ -252,7 +264,9 @@ async function captureSequence() {
   try {
     state.photos = [];
     updateShotCount();
-    for (let index = 0; index < layoutDetails[state.layout].shots; index += 1) {
+    const totalShots = getLayoutShotCount();
+    if (totalShots < 1) throw new Error("Template ini belum memiliki slot foto.");
+    for (let index = 0; index < totalShots; index += 1) {
       await countdownForPhoto();
       const photo = captureCurrentPhoto();
       state.photos.push(photo);

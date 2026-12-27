@@ -50,28 +50,43 @@
           <button class="back-button" data-go="welcome" aria-label="Kembali">←</button>
           <div>
             <p class="eyebrow">LANGKAH 1 DARI 2</p>
-            <h1>Pilih gaya<br />fotomu <span>✳</span></h1>
+            <h1>Pilih template<br />fotomu <span>✳</span></h1>
           </div>
         </div>
 
         <div class="setup-columns">
           <section class="choice-section" aria-labelledby="layout-heading">
             <div class="choice-heading">
-              <div><span class="number-badge">01</span><h2 id="layout-heading">Pilih layout</h2></div>
-              <p>Bisa pilih lagi sebelum mulai.</p>
+              <div><span class="number-badge">01</span><h2 id="layout-heading">Pilih template</h2></div>
+              <p>Jumlah foto mengikuti slotnya.</p>
             </div>
             <div class="layout-options">
               <button class="layout-option is-selected" data-layout="strip" aria-pressed="true">
-                <span class="layout-art strip-art"><i></i><i></i><i></i></span>
-                <strong>Strip 3 foto</strong><small>Favorit klasik</small>
+                <span class="layout-art strip-art" aria-hidden="true">
+                  <i>1</i><i>2</i><i>3</i><b>HB</b>
+                </span>
+                <span class="template-copy"><strong>Sunshine strip</strong><small>3 slot · foto strip</small></span>
+                <span class="slot-count">3 FOTO</span>
               </button>
               <button class="layout-option" data-layout="grid" aria-pressed="false">
-                <span class="layout-art grid-art"><i></i><i></i><i></i><i></i></span>
-                <strong>Grid 4 foto</strong><small>Semua gaya masuk</small>
+                <span class="layout-art grid-art" aria-hidden="true">
+                  <i>1</i><i>2</i><i>3</i><i>4</i>
+                </span>
+                <span class="template-copy"><strong>Besties grid</strong><small>4 slot · kotak rapi</small></span>
+                <span class="slot-count">4 FOTO</span>
+              </button>
+              <button class="layout-option" data-layout="collage" aria-pressed="false">
+                <span class="layout-art collage-art" aria-hidden="true">
+                  <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i>
+                  <b>✳</b>
+                </span>
+                <span class="template-copy"><strong>Little moments</strong><small>6 slot · scrapbook</small></span>
+                <span class="slot-count">6 FOTO</span>
               </button>
               <button class="layout-option" data-layout="single" aria-pressed="false">
-                <span class="layout-art single-art"><i></i></span>
-                <strong>1 foto</strong><small>Satu yang terbaik</small>
+                <span class="layout-art single-art" aria-hidden="true"><i>1</i><b>✦</b></span>
+                <span class="template-copy"><strong>Main character</strong><small>1 slot · portrait</small></span>
+                <span class="slot-count">1 FOTO</span>
               </button>
             </div>
           </section>
