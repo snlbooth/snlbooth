@@ -64,6 +64,9 @@
               <span>Slot</span>
               <div class="filter-pills" role="group" aria-label="Filter jumlah slot">
                 <button class="filter-pill is-active" data-slot-filter="all" aria-pressed="true">Semua</button>
+                <button class="filter-pill" data-slot-filter="1" aria-pressed="false">1</button>
+                <button class="filter-pill" data-slot-filter="3" aria-pressed="false">3</button>
+                <button class="filter-pill" data-slot-filter="4" aria-pressed="false">4</button>
                 <button class="filter-pill" data-slot-filter="6" aria-pressed="false">6</button>
               </div>
             </div>
@@ -84,6 +87,7 @@
                 <option value="scrapbook">Scrapbook</option>
                 <option value="denim">Denim</option>
                 <option value="receipt">Receipt</option>
+                <option value="retro">Retro</option>
                 <option value="minimal">Minimal</option>
               </select>
             </label>
@@ -95,7 +99,68 @@
           </div>
 
           <div class="layout-options">
-            <button class="layout-option is-selected" data-layout="strip" data-frame="coral" data-size="2R" data-category="classic" aria-pressed="true">
+            <button class="layout-option is-selected" data-layout="lanyard-duo" data-frame="lilac" data-size="4R" data-category="denim" aria-pressed="true">
+              <span class="layout-art lanyard-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✦</b>
+                <span class="art-music"><span>♫</span> HOMEBOOTH MIX · YOUR MEMORIES</span>
+                <span class="art-sticker sticker-astronaut">🚀</span>
+                <span class="art-sticker sticker-rose">🌹</span>
+              </span>
+              <span class="template-copy"><strong>Lanyard Denim</strong><small>Denim, stiker &amp; mini mixtape</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Denim</span></span>
+            </button>
+            <button class="layout-option" data-layout="denim-duo" data-frame="lilac" data-size="4R" data-category="denim" aria-pressed="false">
+              <span class="layout-art denim-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✦</b>
+              </span>
+              <span class="template-copy"><strong>Denim twin strip</strong><small>Stitch biru · dua strip</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Denim</span></span>
+            </button>
+            <button class="layout-option" data-layout="movie-duo" data-frame="coral" data-size="4R" data-category="ticket" aria-pressed="false">
+              <span class="layout-art ticket-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✦</b>
+              </span>
+              <span class="template-copy"><strong>Movie Ticket Duo</strong><small>Retro cinema · tiket sobek</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Movie ticket</span></span>
+            </button>
+            <button class="layout-option" data-layout="gingham-duo" data-frame="coral" data-size="4R" data-category="scrapbook" aria-pressed="false">
+              <span class="layout-art gingham-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✿</b>
+                <span class="art-sticker sticker-gingham">🌼</span>
+              </span>
+              <span class="template-copy"><strong>Gingham memories</strong><small>Scrapbook gingham · 2 strip</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Scrapbook</span></span>
+            </button>
+            <button class="layout-option" data-layout="botanical-duo" data-frame="mint" data-size="4R" data-category="scrapbook" aria-pressed="false">
+              <span class="layout-art botanical-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✿</b>
+              </span>
+              <span class="template-copy"><strong>Garden notes</strong><small>Botanical · 2 strip</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Scrapbook</span></span>
+            </button>
+            <button class="layout-option" data-layout="choco-duo" data-frame="coral" data-size="4R" data-category="scrapbook" aria-pressed="false">
+              <span class="layout-art polka-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✦</b>
+                <span class="art-sticker sticker-polka">🌷</span>
+              </span>
+              <span class="template-copy"><strong>Chocolate polka</strong><small>Polkadot &amp; bunga mini</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Scrapbook</span></span>
+            </button>
+            <button class="layout-option" data-layout="blue-film-duo" data-frame="mint" data-size="4R" data-category="retro" aria-pressed="false">
+              <span class="layout-art bluefilm-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✧</b>
+              </span>
+              <span class="template-copy"><strong>Blue Film Club</strong><small>Film biru · bintang retro</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Retro</span></span>
+            </button>
+            <button class="layout-option" data-layout="receipt-duo" data-frame="mint" data-size="4R" data-category="receipt" aria-pressed="false">
+              <span class="layout-art receipt-art" aria-hidden="true">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✧</b>
+              </span>
+              <span class="template-copy"><strong>Receipt memories</strong><small>Struk foto · 2 strip</small></span>
+              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Receipt</span></span>
+            </button>
+            <button class="layout-option" data-layout="strip" data-frame="coral" data-size="2R" data-category="classic" aria-pressed="false">
               <span class="layout-art strip-art" aria-hidden="true">
                 <i>1</i><i>2</i><i>3</i><b>HB</b>
               </span>
@@ -108,41 +173,6 @@
               </span>
               <span class="template-copy"><strong>Besties grid</strong><small>Kotak rapi · 4R</small></span>
               <span class="template-meta"><span class="slot-count">4 FOTO</span><span class="template-tag">Classic</span></span>
-            </button>
-            <button class="layout-option" data-layout="movie-duo" data-frame="coral" data-size="4R" data-category="ticket" aria-pressed="false">
-              <span class="layout-art ticket-art" aria-hidden="true">
-                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✦</b>
-              </span>
-              <span class="template-copy"><strong>Movie ticket duo</strong><small>Tiket bioskop · 2 strip</small></span>
-              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Movie ticket</span></span>
-            </button>
-            <button class="layout-option" data-layout="gingham-duo" data-frame="coral" data-size="4R" data-category="scrapbook" aria-pressed="false">
-              <span class="layout-art gingham-art" aria-hidden="true">
-                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✿</b>
-              </span>
-              <span class="template-copy"><strong>Gingham memories</strong><small>Scrapbook gingham · 2 strip</small></span>
-              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Scrapbook</span></span>
-            </button>
-            <button class="layout-option" data-layout="botanical-duo" data-frame="mint" data-size="4R" data-category="scrapbook" aria-pressed="false">
-              <span class="layout-art botanical-art" aria-hidden="true">
-                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✿</b>
-              </span>
-              <span class="template-copy"><strong>Garden notes</strong><small>Botanical · 2 strip</small></span>
-              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Scrapbook</span></span>
-            </button>
-            <button class="layout-option" data-layout="denim-duo" data-frame="lilac" data-size="4R" data-category="denim" aria-pressed="false">
-              <span class="layout-art denim-art" aria-hidden="true">
-                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✦</b>
-              </span>
-              <span class="template-copy"><strong>Denim twin strip</strong><small>Denim biru · 2 strip</small></span>
-              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Denim</span></span>
-            </button>
-            <button class="layout-option" data-layout="receipt-duo" data-frame="mint" data-size="4R" data-category="receipt" aria-pressed="false">
-              <span class="layout-art receipt-art" aria-hidden="true">
-                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><b>✧</b>
-              </span>
-              <span class="template-copy"><strong>Receipt memories</strong><small>Struk foto · 2 strip</small></span>
-              <span class="template-meta"><span class="slot-count">6 FOTO</span><span class="template-tag">Receipt</span></span>
             </button>
             <button class="layout-option" data-layout="single" data-frame="lilac" data-size="2R" data-category="minimal" aria-pressed="false">
               <span class="layout-art single-art" aria-hidden="true"><i>1</i><b>✦</b></span>
@@ -159,7 +189,7 @@
             <p>Warna bisa diganti sebelum foto.</p>
           </div>
           <div class="frame-options">
-            <button class="frame-option frame-coral is-selected" data-frame="coral" aria-label="Frame pink" aria-pressed="true">
+            <button class="frame-option frame-coral" data-frame="coral" aria-label="Frame pink" aria-pressed="false">
               <span class="frame-swatch"><i>HB</i><b>✳</b></span>
               <span>Blush</span>
             </button>
@@ -167,7 +197,7 @@
               <span class="frame-swatch"><i>HB</i><b>✿</b></span>
               <span>Garden</span>
             </button>
-            <button class="frame-option frame-lilac" data-frame="lilac" aria-label="Frame lilac" aria-pressed="false">
+            <button class="frame-option frame-lilac is-selected" data-frame="lilac" aria-label="Frame lilac" aria-pressed="true">
               <span class="frame-swatch"><i>HB</i><b>✦</b></span>
               <span>Dreamy</span>
             </button>
@@ -187,10 +217,10 @@
             <p class="eyebrow">SIAP-SIAP BERPOSE</p>
             <h1>Waktunya <span>beraksi!</span></h1>
           </div>
-          <span class="shot-count" id="shot-count">FOTO 1 DARI 3</span>
+          <span class="shot-count" id="shot-count">FOTO 1 DARI 6</span>
         </div>
         <div class="camera-layout">
-          <div class="camera-stage" id="camera-stage" data-frame="coral">
+          <div class="camera-stage" id="camera-stage" data-frame="lilac">
             <video id="camera-video" autoplay muted playsinline aria-label="Pratinjau kamera depan"></video>
             <div class="camera-placeholder" id="camera-placeholder">
               <span class="camera-icon" aria-hidden="true">◎</span>
@@ -222,7 +252,7 @@
           <p>Kalau belum pas, santai aja — kamu bisa foto ulang.</p>
         </div>
         <div class="review-content">
-          <div class="photo-result-wrap" id="photo-result-wrap" data-frame="coral">
+          <div class="photo-result-wrap" id="photo-result-wrap" data-frame="lilac">
             <canvas id="photo-result" aria-label="Hasil foto dengan frame pilihan"></canvas>
           </div>
           <div class="review-actions">

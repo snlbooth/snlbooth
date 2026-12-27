@@ -1,7 +1,7 @@
 const state = {
   screen: "welcome",
-  layout: "strip",
-  frame: "coral",
+  layout: "lanyard-duo",
+  frame: "lilac",
   stream: null,
   photos: [],
   busy: false,
@@ -28,6 +28,17 @@ const frameDetails = {
   mint: { color: "#74a786", pale: "#edf0d2", mark: "✿" },
   lilac: { color: "#9e82cf", pale: "#f2e8f3", mark: "✦" },
 };
+
+const duoLayouts = new Set([
+  "movie-duo",
+  "gingham-duo",
+  "botanical-duo",
+  "denim-duo",
+  "receipt-duo",
+  "lanyard-duo",
+  "choco-duo",
+  "blue-film-duo",
+]);
 
 function getLayoutShotCount(layout = state.layout) {
   const template = document.querySelector(`[data-layout="${layout}"]`);
@@ -64,12 +75,13 @@ function applyTemplateFilters() {
   const visibleCards = [];
   cards.forEach((card) => {
     const slots = getLayoutShotCount(card.dataset.layout);
-    const name = card.querySelector(".template-copy strong").textContent.toLocaleLowerCase("id");
+    const searchableText = `${card.querySelector(".template-copy").textContent} ${card.querySelector(".template-meta").textContent}`
+      .toLocaleLowerCase("id");
     const matches =
       (templateFilters.slots === "all" || slots === Number(templateFilters.slots)) &&
       (templateFilters.size === "all" || card.dataset.size === templateFilters.size) &&
       (templateFilters.category === "all" || card.dataset.category === templateFilters.category) &&
-      name.includes(templateFilters.search);
+      searchableText.includes(templateFilters.search);
     card.hidden = !matches;
     if (matches) visibleCards.push(card);
   });
@@ -240,13 +252,23 @@ function getPhotoCells(layout) {
       { x: 624, y: 786, width: 512, height: 674 },
     ];
   }
-  if (["movie-duo", "gingham-duo", "botanical-duo", "denim-duo", "receipt-duo"].includes(layout)) {
+  if (duoLayouts.has(layout)) {
+    if (layout === "lanyard-duo") {
+      return [
+        { x: 95, y: 300, width: 440, height: 340 },
+        { x: 95, y: 690, width: 440, height: 340 },
+        { x: 95, y: 1080, width: 440, height: 340 },
+        { x: 655, y: 300, width: 440, height: 340 },
+        { x: 655, y: 690, width: 440, height: 340 },
+        { x: 655, y: 1080, width: 440, height: 340 },
+      ];
+    }
     return [
       { x: 95, y: 330, width: 440, height: 365 },
-      { x: 655, y: 330, width: 440, height: 365 },
       { x: 95, y: 770, width: 440, height: 365 },
-      { x: 655, y: 770, width: 440, height: 365 },
       { x: 95, y: 1210, width: 440, height: 365 },
+      { x: 655, y: 330, width: 440, height: 365 },
+      { x: 655, y: 770, width: 440, height: 365 },
       { x: 655, y: 1210, width: 440, height: 365 },
     ];
   }
@@ -329,13 +351,145 @@ function drawFloralSticker(context, x, y, color) {
   context.restore();
 }
 
+function drawStarSticker(context, x, y, radius, color) {
+  context.save();
+  context.translate(x, y);
+  context.beginPath();
+  for (let point = 0; point < 10; point += 1) {
+    const angle = (Math.PI * point) / 5 - Math.PI / 2;
+    const distance = point % 2 === 0 ? radius : radius * 0.46;
+    const drawX = Math.cos(angle) * distance;
+    const drawY = Math.sin(angle) * distance;
+    if (point === 0) context.moveTo(drawX, drawY);
+    else context.lineTo(drawX, drawY);
+  }
+  context.closePath();
+  context.fillStyle = "#fff9ed";
+  context.strokeStyle = color;
+  context.lineWidth = 7;
+  context.lineJoin = "round";
+  context.fill();
+  context.stroke();
+  context.restore();
+}
+
+function drawStickerLabel(context, text, x, y, angle, background, foreground) {
+  context.save();
+  context.translate(x, y);
+  context.rotate(angle);
+  context.font = "800 30px Avenir Next, Arial, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  const width = context.measureText(text).width + 30;
+  context.fillStyle = background;
+  context.strokeStyle = "#fffaf0";
+  context.lineWidth = 8;
+  context.fillRect(-width / 2, -24, width, 48);
+  context.strokeRect(-width / 2, -24, width, 48);
+  context.fillStyle = foreground;
+  context.fillText(text, 0, 1);
+  context.restore();
+}
+
+function drawMusicCard(context, x, y, width, height, accent) {
+  context.save();
+  context.fillStyle = "#f4f1e9";
+  context.fillRect(x, y, width, height);
+  context.strokeStyle = "#fff";
+  context.lineWidth = 5;
+  context.strokeRect(x + 3, y + 3, width - 6, height - 6);
+  context.fillStyle = accent;
+  context.fillRect(x + 12, y + 12, 82, height - 24);
+  drawStarSticker(context, x + 53, y + height / 2, 20, "#f1c861");
+  drawTemplateText(context, "NOW PLAYING", x + 112, y + 32, "#28344a", 18, "left");
+  drawTemplateText(context, "HOMEBOOTH MIXTAPE", x + 112, y + 68, "#28344a", 27, "left");
+  drawTemplateText(context, "your favorite moment · 01:26", x + 112, y + 104, "#69717a", 18, "left");
+  context.fillStyle = "#d7d4cc";
+  context.fillRect(x + 112, y + height - 22, width - 132, 5);
+  context.fillStyle = accent;
+  context.fillRect(x + 112, y + height - 22, (width - 132) * 0.43, 5);
+  context.restore();
+}
+
+function drawAstronautSticker(context, x, y, scale = 1) {
+  context.save();
+  context.translate(x, y);
+  context.scale(scale, scale);
+  context.lineWidth = 8;
+  context.lineJoin = "round";
+  context.strokeStyle = "#203b63";
+  context.fillStyle = "#f5f0e4";
+  context.fillRect(39, 57, 40, 68);
+  context.strokeRect(39, 57, 40, 68);
+  context.fillRect(13, 73, 28, 45);
+  context.strokeRect(13, 73, 28, 45);
+  context.fillRect(77, 73, 28, 45);
+  context.strokeRect(77, 73, 28, 45);
+  context.fillRect(40, 117, 25, 35);
+  context.strokeRect(40, 117, 25, 35);
+  context.fillRect(63, 117, 25, 35);
+  context.strokeRect(63, 117, 25, 35);
+  context.beginPath();
+  context.arc(59, 37, 32, 0, Math.PI * 2);
+  context.fillStyle = "#fffaf0";
+  context.fill();
+  context.stroke();
+  context.beginPath();
+  context.arc(59, 39, 21, 0, Math.PI * 2);
+  context.fillStyle = "#9dc4d6";
+  context.fill();
+  context.strokeStyle = "#fff";
+  context.lineWidth = 4;
+  context.stroke();
+  context.fillStyle = "#e39b85";
+  context.fillRect(53, 81, 12, 12);
+  context.restore();
+}
+
+function drawRoseSticker(context, x, y, scale = 1) {
+  context.save();
+  context.translate(x, y);
+  context.scale(scale, scale);
+  context.fillStyle = "#537b5a";
+  context.beginPath();
+  context.ellipse(-20, 18, 17, 8, -0.6, 0, Math.PI * 2);
+  context.ellipse(20, 22, 17, 8, 0.6, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#c74752";
+  context.strokeStyle = "#7e2637";
+  context.lineWidth = 5;
+  for (const [petalX, petalY, radius] of [[0, -12, 18], [-15, 0, 17], [15, 0, 17], [0, 8, 18]]) {
+    context.beginPath();
+    context.arc(petalX, petalY, radius, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+  }
+  context.beginPath();
+  context.arc(0, 0, 8, 0, Math.PI * 2);
+  context.fillStyle = "#f2cb6b";
+  context.fill();
+  context.restore();
+}
+
+function drawBarcode(context, x, y, width, height, color) {
+  context.save();
+  context.fillStyle = color;
+  for (let index = 0; index < 31; index += 1) {
+    if (index % 5 === 2) continue;
+    const step = width / 31;
+    const barWidth = step * (index % 3 === 0 ? 0.68 : 0.34);
+    context.fillRect(x + index * step, y, barWidth, height);
+  }
+  context.restore();
+}
+
 function drawDuoTemplate(context, layout, cells, photos, frame) {
   const leftX = 55;
   const rightX = 625;
   const panelY = 145;
   const panelWidth = 520;
   const panelHeight = 1585;
-  const cellBorder = layout === "denim-duo" ? "#f8f2e7" : "#fff";
+  const cellBorder = ["denim-duo", "lanyard-duo", "blue-film-duo"].includes(layout) ? "#f8f2e7" : "#fff";
 
   if (layout === "movie-duo") {
     context.fillStyle = "#dbc9a8";
@@ -345,8 +499,8 @@ function drawDuoTemplate(context, layout, cells, photos, frame) {
       context.fillRect(x, panelY, panelWidth, panelHeight);
       context.fillStyle = "#f4e7ca";
       context.fillRect(x + 20, panelY + 20, panelWidth - 40, panelHeight - 40);
-      drawTemplateText(context, "MOVIE TICKET", x + panelWidth / 2, 220, "#9b3038", 26);
-      drawTemplateText(context, "ADMIT ONE  ·  HOMEBOOTH", x + panelWidth / 2, 1680, "#9b3038", 19);
+      drawTemplateText(context, "MOVIE TICKET", x + panelWidth / 2, 220, "#9b3038", 38);
+      drawTemplateText(context, "ADMIT ONE  ·  HOMEBOOTH", x + panelWidth / 2, 1680, "#9b3038", 27);
       [300, 1580].forEach((y) => {
         context.fillStyle = "#dbc9a8";
         context.beginPath();
@@ -362,8 +516,8 @@ function drawDuoTemplate(context, layout, cells, photos, frame) {
       context.strokeStyle = "#e8a1b8";
       context.lineWidth = 10;
       context.strokeRect(x + 8, panelY + 8, panelWidth - 16, panelHeight - 16);
-      drawTemplateText(context, "GOOD TIMES", x + panelWidth / 2, 220, "#a95776", 28);
-      drawTemplateText(context, "MADE WITH LOVE  ✿", x + panelWidth / 2, 1680, "#a95776", 19);
+      drawTemplateText(context, "GOOD TIMES", x + panelWidth / 2, 220, "#a95776", 38);
+      drawTemplateText(context, "MADE WITH LOVE  ✿", x + panelWidth / 2, 1680, "#a95776", 26);
       drawFloralSticker(context, x + 28, 280, "#e997ad");
       drawFloralSticker(context, x + panelWidth - 28, 1600, "#e997ad");
     }
@@ -376,8 +530,8 @@ function drawDuoTemplate(context, layout, cells, photos, frame) {
       context.strokeStyle = "#879c76";
       context.lineWidth = 5;
       context.strokeRect(x + 12, panelY + 12, panelWidth - 24, panelHeight - 24);
-      drawTemplateText(context, "GARDEN NOTES", x + panelWidth / 2, 220, "#536b50", 27);
-      drawTemplateText(context, "LITTLE MOMENTS  ·  BIG LOVE", x + panelWidth / 2, 1680, "#536b50", 17);
+      drawTemplateText(context, "GARDEN NOTES", x + panelWidth / 2, 220, "#536b50", 36);
+      drawTemplateText(context, "LITTLE MOMENTS  ·  BIG LOVE", x + panelWidth / 2, 1680, "#536b50", 24);
       drawFloralSticker(context, x + 35, 285, "#d98470");
       drawFloralSticker(context, x + panelWidth - 35, 1600, "#d98470");
     }
@@ -389,10 +543,66 @@ function drawDuoTemplate(context, layout, cells, photos, frame) {
       context.strokeStyle = "rgba(245, 240, 226, 0.88)";
       context.lineWidth = 5;
       context.strokeRect(x + 11, panelY + 11, panelWidth - 22, panelHeight - 22);
-      drawTemplateText(context, "#HOMEBOOTH", x + panelWidth / 2, 220, "#f7edd4", 28);
-      drawTemplateText(context, "SMILE  ·  REPEAT  ·  KEEP", x + panelWidth / 2, 1680, "#f7edd4", 18);
+      drawTemplateText(context, "#HOMEBOOTH", x + panelWidth / 2, 220, "#f7edd4", 38);
+      drawTemplateText(context, "SMILE  ·  REPEAT  ·  KEEP", x + panelWidth / 2, 1680, "#f7edd4", 25);
       drawTemplateText(context, "✦", x + 26, 285, "#f1d06a", 38);
       drawTemplateText(context, "✿", x + panelWidth - 28, 1600, "#f1d06a", 36);
+    }
+  } else if (layout === "lanyard-duo") {
+    drawDenim(context);
+    for (const [index, x] of [leftX, rightX].entries()) {
+      context.fillStyle = "rgba(5, 18, 38, 0.38)";
+      context.fillRect(x, panelY, panelWidth, panelHeight);
+      context.strokeStyle = "rgba(245, 240, 226, 0.95)";
+      context.lineWidth = 7;
+      context.setLineDash([12, 10]);
+      context.strokeRect(x + 15, panelY + 15, panelWidth - 30, panelHeight - 30);
+      context.setLineDash([]);
+      drawTemplateText(context, "#PHOTOBOOTH", x + panelWidth / 2, 215, "#f7edd4", 42);
+      drawTemplateText(context, `HOMEBOOTH  ·  ${String(index + 1).padStart(2, "0")}`, x + panelWidth / 2, 1710, "#f7edd4", 22);
+      drawFloralSticker(context, x + panelWidth - 34, 1040, "#e75c68");
+      drawStarSticker(context, x + 35, 1450, 30, "#d8b94e");
+      drawMusicCard(context, x + 43, 1460, 434, 190, index === 0 ? "#dbe9e9" : "#e8d9e3");
+    }
+  } else if (layout === "choco-duo") {
+    context.fillStyle = "#4a2e25";
+    context.fillRect(0, 0, 1200, 1800);
+    for (let y = 25; y < 1800; y += 62) {
+      for (let x = 25; x < 1200; x += 62) {
+        context.fillStyle = "rgba(255, 237, 206, 0.72)";
+        context.beginPath();
+        context.arc(x, y, 7, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+    for (const x of [leftX, rightX]) {
+      context.fillStyle = "#f2e2c9";
+      context.fillRect(x, panelY, panelWidth, panelHeight);
+      context.strokeStyle = "#fff8e8";
+      context.lineWidth = 8;
+      context.strokeRect(x + 9, panelY + 9, panelWidth - 18, panelHeight - 18);
+      drawTemplateText(context, "SWEET LITTLE THINGS", x + panelWidth / 2, 220, "#634234", 32);
+      drawTemplateText(context, "SAVED WITH LOVE  ·  HB", x + panelWidth / 2, 1680, "#634234", 25);
+      drawFloralSticker(context, x + 32, 280, "#d98175");
+      drawFloralSticker(context, x + panelWidth - 32, 1600, "#d98175");
+    }
+  } else if (layout === "blue-film-duo") {
+    context.fillStyle = "#163f74";
+    context.fillRect(0, 0, 1200, 1800);
+    for (const x of [leftX, rightX]) {
+      context.fillStyle = "#f2ead7";
+      context.fillRect(x, panelY, panelWidth, panelHeight);
+      context.fillStyle = "#194778";
+      context.fillRect(x + 18, panelY + 18, panelWidth - 36, panelHeight - 36);
+      for (let y = 190; y < 1710; y += 42) {
+        context.fillStyle = "#f6edda";
+        context.fillRect(x + 3, y, 12, 23);
+        context.fillRect(x + panelWidth - 15, y, 12, 23);
+      }
+      drawTemplateText(context, "GOOD TIMES ONLY", x + panelWidth / 2, 220, "#f6edda", 32);
+      drawTemplateText(context, "HOMEBOOTH PHOTO CLUB", x + panelWidth / 2, 1680, "#f6edda", 24);
+      drawStarSticker(context, x + 36, 285, 27, "#dfba4c");
+      drawStarSticker(context, x + panelWidth - 35, 1600, 29, "#dfba4c");
     }
   } else {
     context.fillStyle = "#dce5eb";
@@ -411,7 +621,7 @@ function drawDuoTemplate(context, layout, cells, photos, frame) {
         x + panelWidth / 2,
         220,
         index === 0 ? "#234d76" : "#fffefa",
-        31,
+        40,
       );
       drawTemplateText(
         context,
@@ -419,8 +629,9 @@ function drawDuoTemplate(context, layout, cells, photos, frame) {
         x + panelWidth / 2,
         1680,
         index === 0 ? "#234d76" : "#fffefa",
-        15,
+        22,
       );
+      drawBarcode(context, x + 360, 1608, 150, 35, index === 0 ? "#234d76" : "#fffefa");
     });
   }
 
@@ -437,8 +648,53 @@ function drawDuoTemplate(context, layout, cells, photos, frame) {
     }
   });
 
+  if (layout === "lanyard-duo") {
+    for (const x of [leftX, rightX]) {
+      drawStickerLabel(context, "BEST DAY EVER", x + 270, 665, 0.06, "#dff1bb", "#273e61");
+      drawAstronautSticker(context, x + 8, 1215, 1.15);
+      drawRoseSticker(context, x + 480, 895, 1.15);
+      drawStickerLabel(context, "KEEP THIS", x + 265, 1440, -0.04, "#fff4d9", "#31466b");
+    }
+  } else if (layout === "choco-duo") {
+    for (const x of [leftX, rightX]) {
+      drawFloralSticker(context, x + 35, 715, "#d98175");
+      drawStickerLabel(context, "SWEET ON YOU", x + 265, 1150, -0.05, "#fff9ec", "#634234");
+    }
+  } else if (layout === "blue-film-duo") {
+    for (const x of [leftX, rightX]) {
+      drawStickerLabel(context, "PHOTO CLUB", x + 260, 715, 0.04, "#f8e7bd", "#173d70");
+      drawStarSticker(context, x + 36, 1150, 30, "#dfba4c");
+    }
+  } else if (layout === "movie-duo") {
+    for (const x of [leftX, rightX]) {
+      drawBarcode(context, x + 350, 1620, 120, 28, "#9b3038");
+      drawStickerLabel(context, "ADMIT ONE", x + 260, 730, 0, "#fff0d0", "#9b3038");
+    }
+  } else if (layout === "gingham-duo") {
+    for (const x of [leftX, rightX]) {
+      drawFloralSticker(context, x + 480, 725, "#df8ba8");
+      drawStickerLabel(context, "BESTIES", x + 260, 1150, 0.04, "#fff7f0", "#a95776");
+    }
+  } else if (layout === "botanical-duo") {
+    for (const x of [leftX, rightX]) {
+      drawFloralSticker(context, x + 35, 725, "#d98470");
+      drawFloralSticker(context, x + 480, 1150, "#dfb45c");
+      drawStickerLabel(context, "GROW TOGETHER", x + 260, 730, -0.04, "#f7f0dd", "#536b50");
+    }
+  } else if (layout === "denim-duo") {
+    for (const x of [leftX, rightX]) {
+      drawStarSticker(context, x + 36, 725, 30, "#dfba4c");
+      drawRoseSticker(context, x + 485, 1150, 0.72);
+      drawStickerLabel(context, "GOOD VIBES", x + 260, 730, 0.04, "#f8f1e6", "#1b3559");
+    }
+  } else if (layout === "receipt-duo") {
+    for (const x of [leftX, rightX]) {
+      drawStickerLabel(context, "PHOTO CLUB", x + 260, 730, 0, "#f1f5f3", "#234d76");
+    }
+  }
+
   context.save();
-  context.strokeStyle = layout === "denim-duo" ? "rgba(255,255,255,.78)" : frame.color;
+  context.strokeStyle = ["denim-duo", "lanyard-duo", "blue-film-duo"].includes(layout) ? "rgba(255,255,255,.78)" : frame.color;
   context.lineWidth = 4;
   context.setLineDash([12, 11]);
   context.beginPath();
@@ -461,7 +717,7 @@ function drawComposite(canvas, photos) {
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  if (["movie-duo", "gingham-duo", "botanical-duo", "denim-duo", "receipt-duo"].includes(state.layout)) {
+  if (duoLayouts.has(state.layout)) {
     drawDuoTemplate(context, state.layout, cells, photos, frame);
     return;
   }

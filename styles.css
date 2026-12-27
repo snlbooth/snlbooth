@@ -712,7 +712,10 @@ h1 > span {
 .gingham-art,
 .botanical-art,
 .denim-art,
-.receipt-art {
+.receipt-art,
+.lanyard-art,
+.polka-art,
+.bluefilm-art {
   width: 190px;
   height: 218px;
   grid-template-columns: repeat(2, 72px);
@@ -733,7 +736,10 @@ h1 > span {
 .gingham-art::before,
 .denim-art::before,
 .receipt-art::before,
-.botanical-art::before {
+.botanical-art::before,
+.lanyard-art::before,
+.polka-art::before,
+.bluefilm-art::before {
   position: absolute;
   top: 0;
   right: 0;
@@ -757,7 +763,10 @@ h1 > span {
 .gingham-art::after,
 .denim-art::after,
 .receipt-art::after,
-.botanical-art::after {
+.botanical-art::after,
+.lanyard-art::after,
+.polka-art::after,
+.bluefilm-art::after {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -781,7 +790,10 @@ h1 > span {
 .gingham-art i,
 .botanical-art i,
 .denim-art i,
-.receipt-art i {
+.receipt-art i,
+.lanyard-art i,
+.polka-art i,
+.bluefilm-art i {
   width: 72px;
   height: 43px;
   border: 3px solid #fff;
@@ -800,7 +812,10 @@ h1 > span {
 .gingham-art b,
 .botanical-art b,
 .denim-art b,
-.receipt-art b {
+.receipt-art b,
+.lanyard-art b,
+.polka-art b,
+.bluefilm-art b {
   top: 27px;
   right: 4px;
   bottom: auto;
@@ -878,6 +893,151 @@ h1 > span {
 
 .denim-art i {
   border: 3px solid #f5f1e7;
+  border-radius: 4px;
+}
+
+.lanyard-art {
+  border: 7px dashed #f2ebda;
+  border-radius: 7px;
+  background-color: #1b3151 !important;
+  background-image:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(28deg, rgba(1, 12, 30, 0.16) 0 2px, transparent 2px 6px) !important;
+  transform: rotate(-1deg);
+}
+
+.lanyard-art::before {
+  content: "#PHOTOBOOTH";
+  color: #fff1d4;
+}
+
+.lanyard-art::after {
+  content: "SMILE  ·  REPEAT  ·  KEEP";
+  background: #13243e;
+  color: #fff1d4;
+}
+
+.lanyard-art i {
+  border: 3px solid #f8f1e6;
+  border-radius: 4px;
+}
+
+.art-music {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 23px;
+  left: 12px;
+  height: 21px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  background: #f4f0e8;
+  color: #253653;
+  font-family: "Avenir Next", Avenir, sans-serif;
+  font-size: 5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.art-music > span {
+  width: 15px !important;
+  height: 15px !important;
+  display: grid;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: #dcc0c4 !important;
+  color: #304a70 !important;
+  font-size: 8px !important;
+}
+
+.art-sticker {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 2px 2px rgba(21, 30, 48, 0.3));
+  font-size: 19px;
+  line-height: 1;
+}
+
+.lanyard-art .sticker-astronaut {
+  bottom: 37px;
+  left: 0;
+  transform: rotate(-13deg);
+}
+
+.lanyard-art .sticker-rose {
+  top: 88px;
+  right: 0;
+  transform: rotate(12deg);
+}
+
+.gingham-art .sticker-gingham {
+  top: 92px;
+  left: 1px;
+  transform: rotate(-12deg);
+}
+
+.polka-art .sticker-polka {
+  right: 0;
+  bottom: 37px;
+  transform: rotate(12deg);
+}
+
+.polka-art {
+  border: 7px solid #f1dfc2;
+  border-radius: 4px;
+  background-color: #54372d !important;
+  background-image:
+    radial-gradient(circle, #f3e0c2 0 2px, transparent 3px),
+    radial-gradient(circle, #f3e0c2 0 2px, transparent 3px) !important;
+  background-position: 0 0, 9px 9px !important;
+  background-size: 18px 18px !important;
+}
+
+.polka-art::before {
+  content: "SWEET LITTLE THINGS";
+  background: #f1dfc2;
+  color: #54372d;
+}
+
+.polka-art::after {
+  content: "SAVED WITH LOVE  ✿";
+  background: #f1dfc2;
+  color: #54372d;
+}
+
+.polka-art i {
+  border-color: #fff8ea;
+}
+
+.bluefilm-art {
+  border: 7px solid #143a6c;
+  border-radius: 5px;
+  background-color: #1d4e86 !important;
+  background-image:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 7px),
+    radial-gradient(circle at 5px 5px, #f8f0dd 0 3px, transparent 4px) !important;
+  background-size: auto, 18px 24px !important;
+}
+
+.bluefilm-art::before {
+  content: "GOOD TIMES ONLY";
+  background: #143a6c;
+  color: #f8f0dd;
+}
+
+.bluefilm-art::after {
+  content: "HOMEBOOTH PHOTO CLUB";
+  background: #143a6c;
+  color: #f8f0dd;
+}
+
+.bluefilm-art i {
+  border: 3px solid #f8f0dd;
   border-radius: 4px;
 }
 
